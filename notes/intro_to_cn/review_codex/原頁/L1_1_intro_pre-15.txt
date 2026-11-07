@@ -1,0 +1,1 @@
+Network Structure Network Edge hosts: clients and servers servers often in data centers Access networks, physical media • wired, wireless links • device router/ AP mo bile neovark local or regiona home I tv.'ork enterprise network national or global ISP content provider etwo rk d n:enter 15

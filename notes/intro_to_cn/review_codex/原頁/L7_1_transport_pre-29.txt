@@ -1,0 +1,1 @@
+Causes/costs of congestion: scenario 3 Lihi another "cost" of congestion: • when packet dropped, any upstream transmission capacity and buffering used for that packet was wasted! Tra nsport Layer: 3-29

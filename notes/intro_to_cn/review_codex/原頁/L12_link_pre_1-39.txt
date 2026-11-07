@@ -1,0 +1,1 @@
+OFDMA•. Transmission scheduling example: Send to 7 UEs in 7 blocks of RES in one PRB Transmission Time Interval (TTI): 1 ms time (symbols) PRB Resource Element 1SkHz 1 OFDMA Symbol Wireless and Mobile Networks: 7-39

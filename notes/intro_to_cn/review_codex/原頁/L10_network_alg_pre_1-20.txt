@@ -1,0 +1,1 @@
+BGP path advertisement: multiple paths AS 1 AS3,X 3,x AS3 X AS 2 3,x ASI polity AS 3 AS3, X gateway router may learn about multiple paths to destination: • ASI gateway router Ic learns path from 2a • ASI gateway router Ic learns path AS3,Xfrom 3a • based on policy, ASI gateway router lc chooses path AS3,X and advertises path within ASI via iBGP Network Layer: 5-20

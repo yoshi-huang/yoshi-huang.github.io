@@ -1,0 +1,1 @@
+• Recap Internet layering encapsulates operations for different subjects Network security principles - CIA(A) Server-client vs. peer-to-peer Design metrics - data loss, delay, and throughput Persistent/ none-persistent HTTP 3

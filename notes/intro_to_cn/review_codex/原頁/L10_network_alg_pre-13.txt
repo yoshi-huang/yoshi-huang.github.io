@@ -1,0 +1,1 @@
+Dijkstra's algorithm: an example 5 3 2 x resulting least-cost-path tree from u: 3 5 z 2 resulting forwarding table in u: destination outgoing link u x z x w x (u,v) (u,x) (u,x) (u,x) (u,x) route from u to v directly route from u to ell other destinations Via X

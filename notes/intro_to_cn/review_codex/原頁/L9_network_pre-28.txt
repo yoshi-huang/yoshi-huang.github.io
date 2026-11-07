@@ -1,0 +1,1 @@
+Routing protocols Determine "good" paths (equivalently, routes), from src to dst • Input: (src, dst, network cond.) • path: sequence of routers packets traverse from src to dst . "good": least "cost , fastest", " least congested" • routing: a "top-1 0" networking challenge! mobile network enterprise network national or global ISP

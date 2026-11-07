@@ -1,0 +1,1 @@
+UDP: User Datagram Protocol • UDP is used by: • streaming multimedia apps (loss tolerant, rate sensitive) DNS • SNMP HTP/'3 • if reliable transfer needed over UDP (e.g., HTTP/3): • add needed reliability at application layer • add congestion control at application layer Tra nsport Layer: 3-35

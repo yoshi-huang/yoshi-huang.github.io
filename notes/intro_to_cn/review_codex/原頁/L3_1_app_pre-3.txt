@@ -1,0 +1,1 @@
+Recap Packet switching vs circuit switching Statistical multiplexing/ Time division multiplexing/ Frequency division multiplexing Multi-tier hierarchy network Packet delay = process+ queue + transmission + propagation Throughput and bottleneck 3

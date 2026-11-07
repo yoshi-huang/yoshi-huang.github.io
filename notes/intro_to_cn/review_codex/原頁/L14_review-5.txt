@@ -1,0 +1,1 @@
+Link Layer - Problems c 1. 2. 3. 4. A sends ARP to C C replies B sends data to C What if A and C are in VLAN 1 and B in VLAN 2?

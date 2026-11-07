@@ -1,0 +1,1 @@
+Today's Internet (2/3) mobile network Functionality: Services Infrastructure to provide services Skyp e_ national or global ISP Streaming video • Provide API (hooks) for others to connect to Mailing address • Email address Phone number local or region home network enterprise n etwo rk content provider netwo rk datacente r 8

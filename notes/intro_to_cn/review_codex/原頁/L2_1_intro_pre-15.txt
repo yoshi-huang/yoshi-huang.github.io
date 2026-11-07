@@ -1,0 +1,1 @@
+Statistical Multiplexing How can AT&T sell 100Mbps link to 15 users Each requires 10Mbps link Only 10% time online

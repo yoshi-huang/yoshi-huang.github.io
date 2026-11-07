@@ -1,0 +1,1 @@
+Hierarchical addressing: route aggregation hierarchical addressing allows efficient advertisement of routing information: Organization 0 Organization 1 Organization 2 Organization 7 Fly-By-Night-lSP ISPs-R-Us "Send me anything with addresses beginning Internet "Send me anything with addresses beginning 19981.00/16"

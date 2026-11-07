@@ -1,0 +1,1 @@
+Dijkstra's algorithm: another example Step N' (v) 6,w w), p(w x), p(x) y), p(y) 11,w 11,w 10,v z), p(z) 14,x 12,Y 4 5 uwx uwxv notes: • construct least-cost-path tree by tracing predecessor nodes • ties can exist (can be broken arbitrarily)

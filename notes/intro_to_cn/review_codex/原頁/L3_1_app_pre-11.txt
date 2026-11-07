@@ -1,0 +1,1 @@
+Bad guys: packet interception packet "sniffing": • broadcast media (shared Ethernet, wireless) • promiscuous network interface reads/records all packets (e.g., including passwords!) passing by C src:B dest: payload Wireshark software used for our end-of-chapter labs is a (free) packet-sniffer Introduction: I-I I

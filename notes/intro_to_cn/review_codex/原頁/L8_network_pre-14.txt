@@ -1,0 +1,1 @@
+Virtual Circuit Implementation vc #12 vc vc #41 1. 2. 13 Sender selects a valid VC# for the flow in network header Every Router on path Find incoming (interface, VC#) ( 1 12) Decides the route (outgoing interface) with algorithm Select a valid local VC# (2 22 Routers maintain connection states at the forwarding table

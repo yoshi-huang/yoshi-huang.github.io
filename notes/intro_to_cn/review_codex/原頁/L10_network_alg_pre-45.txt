@@ -1,0 +1,1 @@
+Inter-AS routing: a role in intradomain forwarding • suppose router in ASI receives datagram destined outside of ASI: n• router should forward packet to gateway router in ASI, but which one? AS3 other ASI inter-domain routing must: 1. learn which destinations reachable through AS2, which through AS3 2. propagate this reachability info to all routers in ASI other networks AS2 ASI

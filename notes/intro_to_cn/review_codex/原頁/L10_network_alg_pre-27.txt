@@ -1,0 +1,1 @@
+Distance vector example: iteration a 8 All nodes: • receive distance vectors from neighbors new local distance vector • send their new local distance vector to neighbors b h c

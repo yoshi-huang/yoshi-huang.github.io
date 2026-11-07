@@ -1,0 +1,1 @@
+Q: how did transport layer know to deliver message to Firefox browser process rather then Netflix process or Skype process? client application NETFLIX HTTP msg transporc network APACHE HTTP SERVER network application transport network link physical Transport Layer: 3-21

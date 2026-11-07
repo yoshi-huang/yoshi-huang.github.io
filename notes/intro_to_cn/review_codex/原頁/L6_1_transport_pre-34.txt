@@ -1,0 +1,1 @@
+Selective repeat: sender, receiver windows send_base nextseqnum whdow size already ack'ed sent, not yet ack'ed (a) sender view of sequence numbers usable, not not usable Tra nsport Layer: 3-34

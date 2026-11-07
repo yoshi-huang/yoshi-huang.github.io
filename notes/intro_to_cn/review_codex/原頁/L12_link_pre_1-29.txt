@@ -1,0 +1,1 @@
+CDMA encode/decode Zimz dl cm. channel output Zi sender receiver data bits code received input 1-1-1 -1 slot 1 channel output -111 : slot 0 channel output slot 1 code slot 0 slot 1 channel output slot 1 slot 0 . but this isn't really useful yet! do-I slot 0 channel output Wireless and Mobile Networks: 7-29

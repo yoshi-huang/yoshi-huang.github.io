@@ -1,0 +1,1 @@
+Throughput: network scenario Rs Rs 10 connections (fairly) share backbone bottleneck link R bits/sec • per-connection end- end throu ut: in practice: Rc or Rs is often bottleneck * Check out the online interactive exercises for more examples: http://gaiacs_umass_edw'kurose ross/ Introduction: 1-41

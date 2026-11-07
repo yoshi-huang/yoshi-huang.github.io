@@ -1,0 +1,1 @@
+Causes/costs of congestion: scenario 2 Idealization: perfect knowledge • sender sends only when router buffers available Host A opy Host B Xin _ original data X' ln. original data, plus retransmitted data free buffer space! finite shared output link buffers Tra nsport Layer: 3-23

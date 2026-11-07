@@ -1,0 +1,1 @@
+Threat Model Who might Bob and Alice be? • ... well, real-life Bobs and Alices! • Web browser/server for electronic transactions (e.g., on-line purchases) • on-line banking client/server • DNS servers • BGP routers exchanging routing table updates • other examples?

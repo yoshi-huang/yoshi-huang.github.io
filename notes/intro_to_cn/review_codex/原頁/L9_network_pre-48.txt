@@ -1,0 +1,1 @@
+Toy example 920 node x table x node y table z node z table z cost to o 2 7 x z x cost to 023 201 710 cost to cost to cost to 027 x E y 201 710 cost to cost to 023 x 201 z 310 cost to 023 E y 201 310 cost to Dx(z) = min{c(x,y) + Dy(z), c(x,z) + Dz(z)} = min{2+1 , 2 x 7 z z x z 027 E Y 201 310 z z 31 z 3 time

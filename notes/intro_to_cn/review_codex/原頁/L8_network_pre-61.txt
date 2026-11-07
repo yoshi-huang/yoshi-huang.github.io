@@ -1,0 +1,1 @@
+Router architecture overview analogy view of generic router architecture: Station manager routing, management control plane (software) operates in millisecond time frame iiiii• fotwarding data plane (hardware) operates in nanosecond timeframe entry stations roundabout exit roads

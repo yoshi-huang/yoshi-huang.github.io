@@ -1,0 +1,1 @@
+Dijkstra's algorithm: an example Ste (v),p(v) D w, w D(x),p(x) D ,p y) D(z),p(z) ux uxy ux 8 Loop find a not in N' such that D(a) is a minimum IO add a to N'

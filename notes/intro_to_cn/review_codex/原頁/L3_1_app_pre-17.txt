@@ -1,0 +1,1 @@
+• Architecture Server-Client Server Always on Fixed public IP • Serve many Front desk service HTTP, Online games, SSH Peer to Peer • Sometimes on Discover others • No central server Walk-in playground BitTorrent/ BitCoin • Hybrid End host registers to server But can communicate with other hosts Forum/ chat service Zoom/ Skype/ chat services

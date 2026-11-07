@@ -1,0 +1,1 @@
+Causes/costs of congestion: scenario 2 • one router, finite buffers • sender retransmits lost, timed-out packet • application-layer input = application-layer output: Xin = out • transport-layer input includes retransmissions : X'in> Xin Host A Host B Xin : original data X'in: original data, plus retransmitted data finite shared output link buffers Tra nsport Layer: 3-22

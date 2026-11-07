@@ -1,0 +1,1 @@
+Transport Layer Actions application pp. msg network (IP) . ms Receiver: • receives segment from IP • checks header values • extracts application-layer message • demultiplexes message up to application via socket application transport network (IP) physical Tra nsport Layer: 3-16

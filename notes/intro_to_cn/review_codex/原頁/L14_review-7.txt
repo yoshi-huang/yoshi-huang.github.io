@@ -1,0 +1,1 @@
+Network Layer - Problems 3-bit destination addresses: 000—001 link #1, 010—110 link #2, 111 link 100 Address ooo Link Disjoint prefixes: 5 rules 001 010 011 101 110 #2 111 #3 Longest prefix match: 3 rules

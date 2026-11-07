@@ -1,0 +1,1 @@
+Transportation analogy NYCU ORD TPE Downtown transportation analogy: • trip from NYCU to Chicago • limo: NYCU to TPE • plane: TPE to ORD • train: ORD to Chicago downtown • tourist datagram (2a,er „ • transport segment = communication link • transportation mode = link- layer protocol • travel agent = routing algorithm Link Layer 7

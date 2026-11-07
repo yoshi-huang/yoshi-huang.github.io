@@ -1,0 +1,1 @@
+Interconnected ASes Intra-AS Routing I nter-AS Routing in AS3 forwarding tabla -J routing ASI forwarding table configured by intra- and inter-AS routing algoliåÄBouting determine entries for destinations within AS • inter-AS & intra-AS determine entries for external destinations AS2

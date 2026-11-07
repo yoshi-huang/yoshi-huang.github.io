@@ -1,0 +1,1 @@
+802.1 Q VLAN frame format I preamble preamble dest. address dest. address type source address source address data (payload) type data (payload) CRC 802.1 Ethernet frame 2-byte Tag Protocol Identifier 1 (value: 81-00) Tag Control Information CRC Recomputed CRC (12 bit VLAN ID field, 3 bit priority field like IP TOS) 802.1Q frame Link Layer: 6-53

@@ -1,0 +1,1 @@
+Authentication Goal: Bob wants Alice to "prove" her identity to him Protocol apl .0: Alice says "l am Alice" x' "l am Alice" in a network, Bob can not "see" Alice, so Trudy simply declares herself to be Alice security. 8-37

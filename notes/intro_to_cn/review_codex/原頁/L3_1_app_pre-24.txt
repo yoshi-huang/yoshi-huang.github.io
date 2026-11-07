@@ -1,0 +1,1 @@
+Web and HTTP Overview Terms Web page consists of • can be HTML, File, JPEG images, JavaScript code, etc • Root — base HTML file • Includes several referenced objects Each object is addressable by a E.g., www.nycu.edu.tw/static/class2/nycu/en/color01/images/in dex/about.jpg

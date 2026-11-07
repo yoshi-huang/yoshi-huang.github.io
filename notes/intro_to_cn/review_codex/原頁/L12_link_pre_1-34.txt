@@ -1,0 +1,1 @@
+802.11: Association • arriving host: must associate with an AP • scans channels, listening for beacon frames containing AP's name (SSID) and MAC address • selects AP to associate with • then may perform authentication [Chapter 8] • then typically run DHCP to get IP address in AP's subnet BSS Wireless and Mobile Networks: 7-34

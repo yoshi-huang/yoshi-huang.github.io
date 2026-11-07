@@ -1,0 +1,1 @@
+rdt2.0: FSM specifications rdt_send(data) snkpkt = make_pkt(data, checksum) udt_send(sndpkt) sender Wait for call from above ait for ACK or NAK rdt_rcv(rcvpkt) && isNAK(rcvpkt) udt_send(sndpkt) rdt_rcv(rcvpkt) && isACK(rcvpkt)

@@ -1,0 +1,1 @@
+Is symmetric cryptography enough? 1. 2. How do we share KS? Mailman problem . Solution Ks is secretly shared — cannot be used in authentication Can we have a private-key, public lock" Mailbox! cryptography

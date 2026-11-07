@@ -1,0 +1,1 @@
+DHCP client-server scenario 223.1_1.1 223.1_1.2 223.1_1.3 DHCP server 223.1_2.1 23_1.29 Typically, DHCP server will be co- located in router, serving all subnets to which router is attached arriving DHCP client needs address in this network 223.1.327 1 2231.31 223.1.22 223.1.32

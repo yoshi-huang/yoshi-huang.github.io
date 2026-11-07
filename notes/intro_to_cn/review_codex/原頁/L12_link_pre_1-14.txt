@@ -1,0 +1,1 @@
+Caveats We hope this lecture serves as the "door" to other wireless network/ communication courses Wireless communication is a semester long course we will only look into the "network" related parts

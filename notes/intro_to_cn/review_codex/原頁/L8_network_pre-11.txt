@@ -1,0 +1,1 @@
+Datagram Network & Virtual Circuit Can we implement circuit switching with packet switching? Datagram network: (e.g. Internet) Each datagram is routed separately (recall traceroute!) VC network — Connection service E.g., Asynchronous Transfer Mode (ATM) Network Datagram of same source destination form a • Similar to Tep , but

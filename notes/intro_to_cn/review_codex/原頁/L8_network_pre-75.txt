@@ -1,0 +1,1 @@
+Network Layer: Internet host, router network layer functions: transport layer: TCP, UDP network layer Path-selection algorithms: implemented in • routing protocols (OSPF, BGP) • SDN controller forwarding table link layer IP protocol • datagram format • addressing • packet handling conventions ICMP protocol • error reporting • router "signaling" physical layer

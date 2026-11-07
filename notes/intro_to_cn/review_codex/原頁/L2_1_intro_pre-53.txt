@@ -1,0 +1,1 @@
+message segment H M datagram frame so appli tran ne phy rce ation port or ical Encapsulation: an end-end view destination pplication M ransport network link physical ne or link physical switch router Introduction: I -53

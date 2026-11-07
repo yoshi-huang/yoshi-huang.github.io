@@ -1,0 +1,1 @@
+Routing Algorithms - Problems Dijkstra from S Step 10 Distance vector: one round at S Vector at S Initial (direct links) After one exchange True cost

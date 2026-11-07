@@ -1,0 +1,1 @@
+Authentication: a modified third try Bob wants Alice to "prove" her identity to him Goal: Protocol ap3.O: Alice says "l am Alice" and sends her encrypted secret password to "prove" it. playback attack still eocßQted \ add( works: Trudy records Alice's packet and later plays it back to Bob Securit',c 8-43

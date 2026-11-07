@@ -1,0 +1,1 @@
+Causes/costs of congestion: scenario 3 • four senders • multi-hop paths • timeout/retransmit Host D Xin' increase ? Q; what happens as and Xin' as red increases, all arriving blue pkts at upper queue are dropped, blue throughput -+ O Host A _ original data In: original data, plus retransmitted data finite shared output link buffers Host B Host C Tra nsport Layer: 3-28

@@ -1,0 +1,1 @@
+Uploading form input Post method: • Web page often includes form input • Input is uploaded to server in entity body POST /test HTTP/I .1 Host: example.com Content-Type: application/x-wvwv-form-urlencoded Content-Length: 27 fieldl =value 1 &field2=value2 URL method: • Uses GET method • Input is uploaded in URL field of request line:

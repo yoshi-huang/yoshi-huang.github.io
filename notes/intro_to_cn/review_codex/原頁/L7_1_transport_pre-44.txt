@@ -1,0 +1,1 @@
+TCP and the congested "bottleneck link" • multiple flows collectively congest bottleneck link: • each their executing own TCP congestion control • each of N flows should ideally receive throughput of R/N Tra nsport Layer: 3-44

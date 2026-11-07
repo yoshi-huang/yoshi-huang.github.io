@@ -1,0 +1,1 @@
+UDP: Transport Layer Actions SNMP client application NMP msg IJDPh SNMP ms physical UDP receiver actions: • receives segment from IP • checks UDP checksum header value • extracts application-layer message • demultiplexes message up to application via socket SNMP server application transport (UDP) network (IP) physical Tra nsport Layer: 3-39

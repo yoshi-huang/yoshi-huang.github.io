@@ -1,0 +1,1 @@
+Throughput min ( Rs. R') " bottle neck Rs < Rc What is average end-end throughput? What is average end-end throughput? s bits/se bottleneck link link on end-end path that constrains end-end throughput Introduction: 1-40

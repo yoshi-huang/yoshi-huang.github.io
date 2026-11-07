@@ -1,0 +1,1 @@
+RSA example: Exam Safe Bob chooses p=5, q=7. Then n=35, z=24. e=5 (so e, z relatively prime). d=29 (so ed-l exactly divisible by z). encrypting 8-bit messages. Pit patterrp encrypt: 00001100 decrypt: m 12 d m 24832 17 481968572106750915091411825223071697 = memod n 17 = c mod 12 security. 8-23

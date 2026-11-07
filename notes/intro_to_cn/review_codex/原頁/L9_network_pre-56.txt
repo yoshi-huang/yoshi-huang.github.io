@@ -1,0 +1,1 @@
+Distance vector example: iteration . and so on Let's next take a look at the iterative computations at nodes

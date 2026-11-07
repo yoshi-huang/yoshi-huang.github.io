@@ -1,0 +1,1 @@
+Virtual Circuit Implementation • 3 Forwarding table at router Incoming port O ut so ins part

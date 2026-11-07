@@ -1,0 +1,1 @@
+a Routing Chapter 4: Network Week VIII Slides modified from "Computer Networking: A Top-Down Approach" 9th E ion Routing NAT Forwarding Virtual Circuit IP (Private) 192168.10/24 IP (Public) 203.0-113.5 Background image credit: ChatGPI

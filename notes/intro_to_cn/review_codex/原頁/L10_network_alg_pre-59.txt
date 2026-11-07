@@ -1,0 +1,1 @@
+Hot potato routing AS 1 AS 2 201 112 263 AS 3 AS3,X OSPF link weights • 2d learns (via iBGP) it can route to X via 2a or 2c • hot potato routing: choose local gateway that has least intra- domain cost (e.g., 2d chooses 2a, even though more AS hops to X): don't worry about inter-domain cost! Network Layer: 5-60

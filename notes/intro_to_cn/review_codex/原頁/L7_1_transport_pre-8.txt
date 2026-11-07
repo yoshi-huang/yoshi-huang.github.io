@@ -1,0 +1,1 @@
+TCP round trip time, timeout EstimatedRTT = (1- a) *EstimatedRTT + a*samp1eRTT • exponential weighted moving average (EWMA) • influence of past sample decreases exponentiallv fast • typical value: u = 0.125 RTT: gaiacs.umass.edu to fantasia eurecom.fr • sampleRTT EstimatedRTT gg time (seconds) Transport Layer: 3-8

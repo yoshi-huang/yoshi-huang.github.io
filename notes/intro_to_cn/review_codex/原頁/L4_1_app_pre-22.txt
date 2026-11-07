@@ -1,0 +1,1 @@
+QUIC: Connection establishment TCP handshake (transport layer) TLS handshake (security) data TCP (reliability, congestion control state) + TLS (authentication, crypto state) •2 serial handshakes QUIC IRIT handshake data QUIC: reliability, congestion control, authentication, crypto state • 1 handshake Tra nsport Layer: 3-22

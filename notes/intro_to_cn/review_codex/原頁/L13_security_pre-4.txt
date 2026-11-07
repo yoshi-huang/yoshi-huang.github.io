@@ -1,0 +1,1 @@
+Overview Why do we need security? What can security guarantee? Have private channel via public Internet Other than secrets? Reliable/ authentication Think of physical mailing... All kinds of attacks — Eavesdrop, modify, spoof

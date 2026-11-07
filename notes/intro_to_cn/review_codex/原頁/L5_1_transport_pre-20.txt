@@ -1,0 +1,1 @@
+client application NETFLIX transpo H H HTTP m s link physical HTTP server APACHE HTTP SERVER H H HTTP ms HTTP ms HTTP ms application transport network link physical Tra nsport Layer: 3-20

@@ -1,0 +1,1 @@
+Principles of reliable data transfer process process reliable service abstraction sending process data application transport sender-side of reliable data transfer protocol transport network receiving process receiver-side of reliable data transfer protocol reliable service implementation Tra nsport Layer: 3-48

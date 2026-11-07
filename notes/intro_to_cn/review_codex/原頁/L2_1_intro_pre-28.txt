@@ -1,0 +1,1 @@
+• Roadmap Network Design principles How good/ bad is the Internet? Protocol Structure Edge: hosts, access network Core: packet vs. circuit switching Performance Loss, delay, throughput Protocol Layering Network Security 28

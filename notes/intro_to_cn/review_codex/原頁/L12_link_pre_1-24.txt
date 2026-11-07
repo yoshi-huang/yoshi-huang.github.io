@@ -1,0 +1,1 @@
+CSMA/ CA - RTS/ CTS Tx RTS CTS Data ACK Rx How about expose terminals? Tx2 CTS

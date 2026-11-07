@@ -1,0 +1,1 @@
+CSMA/ CA - RTS/ CTS • Does RTS/ CTS completely solve the hidden terminal problem? • No, because RTS and CTS can also collide w/ other packets

@@ -1,0 +1,1 @@
+Roadmap Ch3 — Transport Layer rdt 1.0 : : Atk Principles of reliable data transfer reev. Connection-oriented transport: TCP SMd. Principles of congestion control TCP congestion control : set L. Nek rdE3.o : ho A timer ( AakZikLss) GB-N (AQR)

@@ -1,0 +1,1 @@
+Software-Defined Networking (SDN) • Remote (centralized) controller installs the forwarding table SD N Controller Remote Controller control plane data plane jil values in arriving packet header 0111

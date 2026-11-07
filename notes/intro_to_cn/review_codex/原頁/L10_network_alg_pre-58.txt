@@ -1,0 +1,1 @@
+BGP: populating forwarding tables AS 1 2 dest interface lc x 2 2 • • AS 3 AS 2 recall: la, 1b, ld learn via iBGP from lc: "path to X goes through lc" at ld: OSPF intra-domain routing: to get to lc, use interface 1 at ld: to get to X, use interface 1 OSPF intra-domain routing: to get to Ic, use interface 2 at Ia: • to get to X, use interface 2 at la.

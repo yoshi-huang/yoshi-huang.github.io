@@ -1,0 +1,1 @@
+TCP fairness Fairness goal: if K TCP sessions share same bottleneck link of bandwidth R, each should have average rate of R/K TCP connection I bottleneck router TCP connection 2 capacity R Tra nsport Layer: 3-50

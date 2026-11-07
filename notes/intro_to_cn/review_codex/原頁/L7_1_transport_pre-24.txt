@@ -1,0 +1,1 @@
+Causes/costs of congestion: scenario 2 Idealization: some perfect knowledge • packets can be lost (dropped at router) due to full buffers • sender knows when packet has been dropped: only resends if packet known to be lost Host A opy Host B Xin : original data X'in: original data, plus retransmitted data no buffer space! finite shared outp link buff Tra nsport Layer: 3-24

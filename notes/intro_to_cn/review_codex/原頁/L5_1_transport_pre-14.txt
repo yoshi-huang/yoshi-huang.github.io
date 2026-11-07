@@ -1,0 +1,1 @@
+Transport vs. network layer services and protocols • transport layer: communication between processes • relies on, enhances, network layer services • network layer: communication between hosts household analogy: 12 kids in Ann's house sending letters to 12 kids in Bill's house: • hosts = houses • processes = kids • app messages = letters in envelopes Tra nsport Layer: 3-14

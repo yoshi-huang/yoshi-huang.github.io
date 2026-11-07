@@ -1,0 +1,1 @@
+802.11: Channels • spectrum divided into channels at different frequencies • AP admin chooses frequency for AP • interference possible: channel can be same as that chosen by neighboring AP! Example: 2.4 GHz 2.400 6 2.410 2.420 2.430 2.440 2.450 11 2.460 2470 Wireless and Mobile Networks: 7-33

@@ -1,0 +1,1 @@
+Link layer: context • datagram transferred by different link protocols over different links: • e.g., WiFi on first link, Ethernet on next link • each link protocol provides different services rovide ay or may not relia ans ero er link Link Layer 6

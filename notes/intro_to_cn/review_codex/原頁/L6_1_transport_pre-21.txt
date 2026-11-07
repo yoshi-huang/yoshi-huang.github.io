@@ -1,0 +1,1 @@
+rdt3.0 sender rdt send(data) sndpkt = make_pkt(0, data, checksum) udt_send(sndpkt) stan timer Wait for call 0 from above rdt_rcv(rcvpkt) && notcorrupt(rcvpkt) && isACK(rcvpkt, 1) stop_timer Wait ACKI Wait ACKO rdt_rcv(rcvpkt) && notcorrupt(rcvpkt) stop_timer Wait for call 1 from above rdt send(data) sndpkt = , data, checksum) udt_send(sndpkt) stan timer Transport Layer: 3-21

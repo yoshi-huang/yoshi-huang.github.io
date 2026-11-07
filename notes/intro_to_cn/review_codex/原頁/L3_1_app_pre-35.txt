@@ -1,0 +1,1 @@
+Cookies (continued) What cookies can bring: • authorization • shopping carts • recommendations • user session state (Web e-mail) aside Cookies and privacy: O cookies permit sites to learn a lot about you tl you may supply name and e-mail to sites C] search engines use redirection & cookies to learn yet more advertising companies obtain info across sites 2: Application Layer 35

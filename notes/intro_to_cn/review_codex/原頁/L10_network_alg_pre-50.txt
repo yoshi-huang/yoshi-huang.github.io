@@ -1,0 +1,1 @@
+Interconnected ASes inter-AS routing AS 3 AS2 ASI e intra-AS (aka "intra-domain"): routing among routers within same AS ("network") inter-AS (aka "inter-domain"): routing among AS'es Network Layer : 5-51

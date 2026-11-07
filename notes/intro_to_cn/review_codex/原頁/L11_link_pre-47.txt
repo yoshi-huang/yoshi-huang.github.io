@@ -1,0 +1,1 @@
+ARP protocol in action example: A wants to send datagram to B • B's MAC address not in A's ARP table, so A uses ARP to find B's MAC address ARP table in A IP addr MAC addr 137.196 58-23-D7-FA-20-BO 7.14 TTL 500 c B 58-23-D7-FA-20-BO 137.196.7.14 3 71-65-F7-2B-08-53 A receives B's reply, adds B entry into its local ARP table Link Layer: 6-47

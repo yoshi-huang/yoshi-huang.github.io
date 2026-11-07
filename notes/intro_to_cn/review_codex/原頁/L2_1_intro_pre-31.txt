@@ -1,0 +1,1 @@
+Packet delay: Four sources transmis ion propagation node processing queueing nodal ¯ trans proc queue • transmission delay: trans• • L: packet length (bits) • R: link transmission rate (bps) trans and d prop trans very different d prop d : propagation delay: prop • d: length of physical link • s: ro agation speed ('v m/sec) • d = d/s Introduction: 1-31

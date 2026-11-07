@@ -1,0 +1,1 @@
+Control/ Data plane visualization Each router runs routing algorithm to decide route/ forward table outin orith control plane data plane values in arriving packet heade 0111

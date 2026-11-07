@@ -1,0 +1,1 @@
+CSMA/ CA Modified CSMA/ CD Motivation • In wired link, each node can hear others • In wireless, signal will decay (fading) • Good or bad in terms of multiplexing?

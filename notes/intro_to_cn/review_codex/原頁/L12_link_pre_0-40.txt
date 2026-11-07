@@ -1,0 +1,1 @@
+Switch forwarding table Q: how does switch know A' reachable via interface 4, B' reachable via interface 5? each switch has a switch table, each entry: • (MAC address of host, interface to reach host, time stamp) • looks like a routing table! how are entries created, maintained in switch table? • something like a routing protocol? B' 6 3 c Link Layer: 6-40

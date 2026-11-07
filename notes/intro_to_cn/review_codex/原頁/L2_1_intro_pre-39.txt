@@ -1,0 +1,1 @@
+Throughput • throughput: rate (bits/time unit) at which bits are being sent from sender to receiver • instantaneous: rate at given point in time • average: rate over longer period of time pipe that can carry fluid at rate server sends bits (Rs bits/sec) (fluid) into pipe pipe hat can carry fluid at rate (Rc bits/sec) Introduction: 1-39

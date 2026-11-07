@@ -1,0 +1,1 @@
+HTTP connections Nonpersistent HTTP At most object is sent over a TCP connection HTTP/I.O standard Persistent HTTP Multiple objects can be sent over a TCP connection HTTP/I.I default

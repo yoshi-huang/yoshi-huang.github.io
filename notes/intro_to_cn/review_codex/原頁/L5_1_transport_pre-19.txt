@@ -1,0 +1,1 @@
+Multiplexing/demultiplexing multiplexing as sender: handle data from multiple sockets, add transport header (later used for demultiplexing) application tran ort ne Ork Ii k ph cal demultiplexing as receiver: use header info to deliver received segments to correct socket appli ation n rk application tra port Ork ph ical socket CD process Tra nsport Layer: 3-19

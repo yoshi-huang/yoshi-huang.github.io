@@ -1,0 +1,1 @@
+Output port queuing switch fabric at t, packets more from input to output switch fabric one packet time later • buffering when arrival rate via switch exceeds output line speed • queueing (delay) and loss due to output port buffer overflow!

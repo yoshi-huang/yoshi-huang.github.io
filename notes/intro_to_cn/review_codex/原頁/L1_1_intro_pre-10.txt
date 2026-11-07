@@ -1,0 +1,1 @@
+Roadmap Network Design principles How good/ bad is the Internet? Protocol Structure Edge: hosts, access network Core: pacl<et vs. circuit switching Performance Protocol Layering 10

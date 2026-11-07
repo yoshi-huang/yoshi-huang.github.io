@@ -1,0 +1,1 @@
+BGP: AS 1 2 local link interfaces at la, ld populating forwarding tables AS3,X AS 2 2 AS 3 AS3, X dest interface • lc x 1 1 recall: la, 1b, ld learn via iBGP from lc: "path to X goes through lc" at ld: OSPF intra-domain routing: to get to lc, use interface 1 at ld: to get to X, use interface 1

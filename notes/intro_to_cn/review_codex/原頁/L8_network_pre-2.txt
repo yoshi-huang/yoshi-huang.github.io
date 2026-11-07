@@ -1,0 +1,1 @@
+Last Lecture TCP TCP diagram — Congestion control State Slow start • Congestion Avoidance (AIMD) Fast Recovery Parameters CWND/ DupACK/ SSThresh Flow control

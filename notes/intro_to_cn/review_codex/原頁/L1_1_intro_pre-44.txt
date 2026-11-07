@@ -1,0 +1,1 @@
+Internet structure: 2-Tier Hierachy Option: connect each access ISP to one global transit ISP? Customer and provider ISPs have economic agreement. global ISP Introduction: 1-44

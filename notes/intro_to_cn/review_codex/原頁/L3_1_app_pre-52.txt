@@ -1,0 +1,1 @@
+DNS DNS services • Hostname to IP address translation • Host aliasing • Canonical and alias names • Load distribution Why not centralize DNS? • single point of failure • traffic volume • distant centralized database • Replicated Web servers: set of IP addresses for one canonical name 2: Application Layer doesn't scale! 52

@@ -1,0 +1,1 @@
+eBGP, iBGP connections AS 1 AS 2 eBGP connectivity logical iBGP connectivity AS 3 gateway routers run both eBGP and iBGP protocols Network Layer: 5-53

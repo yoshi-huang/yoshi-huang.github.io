@@ -1,0 +1,1 @@
+Link Layer • Error detection/ correction MAC — partitioning, random access, take turns MAC and ARP Switch VLAN

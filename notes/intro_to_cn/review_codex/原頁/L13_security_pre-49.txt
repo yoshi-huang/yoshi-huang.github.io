@@ -1,0 +1,1 @@
+Public key Certification Authorities (CA) • when Alice wants Bob's public key: • gets Bob's certificate (Bob or elsewhere) • apply CA's public key to Bob's certificate, get Bob's public key digital signature (decrypt) CA's public Bob's public K B key Securit',c 8-49

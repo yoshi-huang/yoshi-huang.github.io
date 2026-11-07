@@ -1,0 +1,1 @@
+Confidentiality - cryptography Alice's encryption key plaintext ciphertext encryption algorithm Bob's decryption I key plaintext decryption algorithm crypto: KA KB • Low computation! crypto: Encryption key is Decryption key is

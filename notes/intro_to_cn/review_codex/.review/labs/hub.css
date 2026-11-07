@@ -1,0 +1,26 @@
+.cnHero{isolation:isolate;position:relative;border-radius:23px;background:radial-gradient(ellipse at 85% 25%,#175052,transparent 62%),#0f253b;color:#f3fcff;margin:0 0 20px;overflow:hidden}
+.cnText{padding:24px 30px}.cnText>b{color:#9af0da;font-size:13px;font-weight:650;letter-spacing:.09em}
+.cnText h2{font-size:clamp(25px,3vw,33px);letter-spacing:.01em;line-height:1.35;font-weight:740;margin:7px 0}
+.cnText p{color:#cadbe6;font-size:15px;margin:0 0 17px}
+.cnBtns,.cnTabs{display:flex;gap:9px;flex-wrap:wrap}
+.cnBtns button,.cnTabs button{font-size:14px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:11px;padding:11px 14px;background:#ffffff10;border:1px solid #ffffff42;color:inherit}
+.cnBtns button:first-child{background:#84efd0;border-color:transparent;color:#122c3e}
+.cnBtns button:hover{background:#f0fffb;color:#102c33}.cnBtns svg,.cnUnit svg{width:16px;height:16px}
+.cnArt{position:absolute;inset:0 0 0 auto;width:49%;z-index:-1;display:grid;align-content:center;background:radial-gradient(#528186 0.9px,transparent 1.1px) 0 0/18px 18px;mask-image:linear-gradient(90deg,transparent,#000 18%)}.cnArt svg{width:100%;display:block}
+.cnHeading{font-size:18px;font-weight:700;margin:22px 0 10px;scroll-margin-top:18px}
+.cnTabs button{font-size:13px;background:var(--surface);padding:9px 12px;border:1px solid var(--line);color:var(--accent-text)}
+.cnUnit{margin:0 0 10px;background:var(--surface);border:1px solid var(--line);overflow:hidden;border-radius:17px}
+.cnUnit>button,.cnStep{display:flex;gap:16px;align-items:center;padding:16px 18px 9px;text-align:left;width:100%}
+.cnUnit button:hover,.cnUnit summary:hover{color:var(--accent-text)}
+.cnTitle{flex:1;display:grid;gap:4px}.cnTitle b{font-size:17px}.cnTitle small,.cnUnit summary,.cnInfo,.cnStep a{font-size:13px;color:var(--ink-2);line-height:1.65}
+.cnNo,.cnN,.cnResult{font:600 14px/1.5 Consolas,monospace}.cnNo{background:var(--accent-soft);color:var(--accent-text);min-width:52px;padding:10px 4px;text-align:center;border-radius:12px}
+.cnResult,.cnN{color:var(--good-text)}.cnUnit summary{cursor:pointer;padding:3px 18px 12px 86px}.cnUnit details[open] summary{border-bottom:1px solid var(--line)}
+.cnStep{align-items:center;border-bottom:1px solid var(--line);padding:0 18px;justify-content:space-between}
+.cnStep button{padding:12px 0;flex:1;display:flex;align-items:center;font-size:15px;gap:12px;text-align:left}
+.cnStep a{padding:11px 0;color:var(--accent-text);max-width:42%;text-decoration:underline;text-underline-offset:3px}
+.cnInfo{margin-top:20px}
+.cnReadBtn{margin-bottom:12px}
+.cnIntro{padding:18px 18px 4px;font-size:15px;line-height:1.8;background:var(--bg)}
+.cnIntro strong{color:var(--accent-text);font-size:14px}.cnIntro p{margin:3px 0 10px}.cnIntro .cnReadBtn{font-size:13px}
+@media(max-width:760px){.cnArt{width:38%;height:102px;right:-22px;opacity:.7}.cnText{padding:19px 17px}.cnText h2{font-size:23px}.cnText p{font-size:13px}.cnText>b{font-size:11px}.cnBtns button{font-size:13px;min-height:44px;padding:9px 10px;gap:4px}.cnTabs{gap:6px}.cnTabs button{min-height:40px;padding:6px 9px}.cnUnit>button,.cnStep{gap:9px;padding:13px 11px 4px}.cnStep{padding:0 11px}.cnNo{min-width:36px;font-size:13px}.cnTitle b{font-size:15px}.cnUnit>button>svg{display:none}.cnUnit summary{padding:8px 12px 11px 56px}.cnTitle small,.cnUnit summary,.cnStep a{font-size:12px}.cnStep button{font-size:14px}.cnResult{font-size:12px}}
+@media(max-width:390px){.cnText{padding-inline:13px}.cnArt{opacity:.35}.cnBtns button{font-size:12px;padding-inline:8px}}

@@ -1,0 +1,1 @@
+Nonpersistent HTTP — Response time Round Trip Time (RTT) Time for small packet travel from client to server and back Response Time 1 RTT to initiate TCP connection 1 RTT for HTTP request and response header File transmission time Ttransmit = 2 x RTT + T total transmit TCP SYN TCP SYN-ACK ACK + GET Object Time

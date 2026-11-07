@@ -1,0 +1,1 @@
+r-DM vs. TDM TDM • Simple, does not need filter/ modulator Require synchronization between devices FDM Band is well-defined, does not require synchronization Require filter/ modulator to use certain bands

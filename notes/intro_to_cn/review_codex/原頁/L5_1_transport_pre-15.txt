@@ -1,0 +1,1 @@
+Transport Layer Actions application transport network (IP) physical Sender: • is passed an application- layer message • determines segment header fields values • creates segment • passes segment to IP ap app. msg Th a . ms network (IP) physical Tra nsport Layer: 3-15

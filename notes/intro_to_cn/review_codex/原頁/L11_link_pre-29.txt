@@ -1,0 +1,1 @@
+Pure ALOHA • unslotted Aloha: simpler, no synchronization • when frame first arrives: transmit immediately • collision probability increases with no synchronization: • frame sent at to collides with other frames sent in [to-I,to+l] will overlap with start of will overlap with end of to-I i's frame i's frame to • pure Aloha efficiency: 18% ! to +1 Link Layer: 6-29

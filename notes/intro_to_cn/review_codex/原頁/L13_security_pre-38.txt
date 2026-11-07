@@ -1,0 +1,1 @@
+Authentication: another try Bob wants Alice to "prove" her identity to him Goal: Protocol ap2.O: Alice says "l am Alice" in an IP packet containing her source IP address Alice's "l am Alice" IP address failure scenario?? Securit',c 8-38

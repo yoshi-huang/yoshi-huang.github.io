@@ -1,0 +1,1 @@
+Distance vector: example Ds(b) - -8 Ds(d) DE(f) Ds(9 = •m DE(h) = a. Ds(i) a c 8 • All nodes have distance estimates to nearest their local distance vector to their neighbors b h A few asymmetries: missing link larger cost

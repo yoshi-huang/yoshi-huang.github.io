@@ -1,0 +1,1 @@
+Internet checksum: weak protection! example: add two 16-bit integers wraparound sum checksum 1 1 1 o 1 1 o o I 1 o 1 1 o o 1 1 1 O o o 1 1 o 1 I o o I 1 o 1 1 o o 1 1 1 O o o 1 1 o 1 1 o o I 1 o 1 1 O o 1 1 1 o o o 1 1 O 1 I o 1 o O 1 o 1 o Even though 1 numbers have changed (bit o flips), no change 1 in checksum! Tra nsport Layer: 3-44
