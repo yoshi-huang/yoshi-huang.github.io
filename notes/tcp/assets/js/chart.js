@@ -1,196 +1,178 @@
-/**
- * CwndChart — 使用 Canvas 繪製 cwnd 與 ssthresh 歷史折線圖
- * 不依賴外部圖表庫，純手刻 Canvas 2D。
- */
-
+/** cwnd / ssthresh 歷史圖。橫軸可按視窗事件或基準 RTT 排列。 */
 'use strict';
 
 class CwndChart {
   constructor(canvasId) {
     this.canvas = document.getElementById(canvasId);
     this.ctx = this.canvas.getContext('2d');
-    this._resize();
-    window.addEventListener('resize', () => this._resize());
+    const style = getComputedStyle(this.canvas);
+    this.blue = style.getPropertyValue('--blue').trim();
+    this.fontFamily = style.fontFamily;
   }
 
-  _resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    const w = rect.width || 340;
-    const h = rect.height || 220;
+  resize() {
+    // 進場動畫會縮放外層面板，取版面尺寸可避免動畫結束後畫布模糊。
+    const width = this.canvas.clientWidth;
+    const height = this.canvas.clientHeight;
     const dpr = window.devicePixelRatio || 1;
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
+    if (this._w === width && this._h === height && this._dpr === dpr) return;
+    this._w = width;
+    this._h = height;
+    this._dpr = dpr;
+    this.canvas.width = Math.round(this._w * dpr);
+    this.canvas.height = Math.round(this._h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this._w = w;
-    this._h = h;
   }
 
-  draw(history, time = null) {
+  // 滑鼠和觸控共用繪圖時的比例。最後不足一個 RTT 仍可選到傳輸終點。
+  timeAtTick(offsetX) {
+    if (!this.rttAxis) return null;
+    const {left, width, endTime, rtt} = this.rttAxis;
+    const time = Math.max(0, (offsetX - left) * endTime / width);
+    const tick = Math.round(time / rtt) * rtt;
+    return Math.abs(time - endTime) < Math.abs(time - tick) ? endTime : Math.min(tick, endTime);
+  }
+
+  draw(history, time = null, unit = 'event', endTime = history?.at(-1)?.time, reveal = 1) {
     const ctx = this.ctx;
-    const W = this._w;
-    const H = this._h;
+    const blue = this.blue;
+    const amber = '#d58a12';
+    const ink = '#526e91';
+    ctx.clearRect(0, 0, this._w, this._h);
+    this.rttAxis = null;
+    if (!history?.length) return;
 
-    // ── 清除 ──
-    ctx.clearRect(0, 0, W, H);
+    // 事件軸逐筆展示視窗紀錄。時間軸以基準 RTT 輸出，同時刻只畫最後的狀態。
+    const byRtt = unit === 'rtt';
+    const rtt = window.RTT_UNIT;
+    const points = byRtt ? history.filter((p, i) => p.time !== history[i + 1]?.time) : history;
+    const left = 38, right = this._w - (byRtt ? 29 : 15), top = 9, bottom = this._h - 34;
+    const width = right - left, height = bottom - top;
+    if (width < 1 || height < 1) return;
+    if (byRtt) this.rttAxis = {left, width, endTime, rtt};
+    const last = points.length - 1;
+    let active = last;
+    while (time != null && active > 0 && points[active].time > time) active--;
 
-    // ── 背景 ──
-    ctx.fillStyle = '#f7f9fc';
-    ctx.beginPath();
-    this._roundRect(ctx, 0, 0, W, H, 8);
-    ctx.fill();
+    // 數值與格線共用整數間距，避免標籤四捨五入後偏離資料點。
+    const maxValue = Math.max(...points.map(p => Math.max(p.cwnd, p.ssthresh)), 1);
+    const yTicks = Math.max(2, Math.min(6, Math.floor(height / 18)));
+    const yStep = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50].find(n => n * yTicks >= maxValue)
+      ?? Math.ceil(maxValue / yTicks);
+    const yMax = Math.ceil(maxValue / yStep) * yStep;
+    const xMax = byRtt ? endTime / rtt : last;
+    const xStep = [1, 2, 5, 10, 15, 20, 25, 50, 100, 200, 500, 1000].find(n => n * width >= xMax * 42)
+      ?? Math.ceil(xMax * 42 / width);
+    const plotX = value => left + value * width / (xMax || 1);
+    const x = i => plotX(byRtt ? points[i].time / rtt : i);
+    const y = v => bottom - (v / yMax) * height;
+    const position = byRtt ? (time ?? endTime) / rtt : active;
+    const cursor = plotX(position);
 
-    if (!history || history.length < 1) return;
-
-    // ── Padding ──
-    const pad = { top: 24, right: 20, bottom: 36, left: 44 };
-    const plotW = W - pad.left - pad.right;
-    const plotH = H - pad.top - pad.bottom;
-
-    // ── Y 軸範圍 ──
-    const maxVal = Math.max(...history.map(h => Math.max(h.cwnd, h.ssthresh)), 10);
-    const yMax = Math.ceil(maxVal / 2) * 2 + 2;
-
-    const xScale = n => pad.left + (n / (history.length - 1 || 1)) * plotW;
-    const yScale = v => pad.top + plotH - (v / yMax) * plotH;
-    let activeIndex = 0;
-    if (time === null || time === undefined) {
-      activeIndex = history.length - 1;
-    } else {
-      for (let i = 0; i < history.length; i++) {
-        if ((history[i].time ?? 0) > time) break;
-        activeIndex = i;
+    ctx.save();
+    ctx.font = `11px ${this.fontFamily}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = ink;
+    const major = '#d6e3ee', minor = '#eef3f8';
+    const yDivision = yStep % 2 === 0 ? yStep / 2 : yStep;
+    for (let v = 0; v <= yMax; v += yDivision) {
+      const row = Math.round(y(v));
+      ctx.fillStyle = v % yStep === 0 ? major : minor;
+      ctx.fillRect(left, row, width, 1);
+      if (v % yStep === 0) {
+        ctx.fillStyle = ink;
+        ctx.fillText(v, left - 7, row);
       }
     }
-
-    // ── 格線 ──
-    ctx.strokeStyle = 'rgba(93,109,133,.15)';
-    ctx.lineWidth = 1;
-    const gridSteps = 5;
-    for (let i = 0; i <= gridSteps; i++) {
-      const v = (yMax / gridSteps) * i;
-      const y = yScale(v);
-      ctx.beginPath();
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(pad.left + plotW, y);
-      ctx.stroke();
-
-      // Y 軸標籤
-      ctx.fillStyle = 'rgba(80,96,120,.72)';
-      ctx.font = '10px Inter, system-ui, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(Math.round(v), pad.left - 6, y);
-    }
-
-    // X 軸刻度（每隔 N 個點）
-    ctx.fillStyle = 'rgba(80,96,120,.72)';
-    ctx.font = '9px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    const tickEvery = Math.max(1, Math.floor(history.length / 8));
-    for (let i = 0; i < history.length; i += tickEvery) {
-      const x = xScale(i);
-      ctx.fillText(i, x, pad.top + plotH + 14);
-    }
-
-    // X 軸標題
-    ctx.fillStyle = 'rgba(80,96,120,.5)';
-    ctx.font = '9px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Events', pad.left + plotW / 2, H - 4);
-
-    // Y 軸標題
     ctx.save();
-    ctx.translate(10, pad.top + plotH / 2);
+    ctx.translate(7, (top + bottom) / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillStyle = 'rgba(80,96,120,.5)';
-    ctx.font = '9px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('MSS', 0, 0);
     ctx.restore();
 
-    // ── ssthresh 線（橘色虛線）──
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    history.forEach((pt, i) => {
-      const x = xScale(i);
-      const y = yScale(pt.ssthresh);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.textAlign = 'center';
+    const xDivision = byRtt && xStep === 1 ? .25 : xStep % 5 === 0 ? xStep / 5 : 1;
+    for (let i = 0; i <= xMax; i += xDivision) {
+      const col = Math.round(plotX(i));
+      ctx.fillStyle = i % xStep === 0 ? major : minor;
+      ctx.fillRect(col, top, 1, height);
+      if (i % xStep === 0 && Math.abs(col - cursor) > (byRtt ? 37 : 23)) {
+        ctx.fillStyle = ink;
+        ctx.fillText(i, col, bottom + 11);
+      }
+    }
+    ctx.fillStyle = ink;
+    ctx.fillText(byRtt ? `1 RTT = ${rtt} ms · 點選刻度檢視` : '事件序號 · 同一時刻可有多筆更新', (left + right) / 2, this._h - 7);
 
-    // ── cwnd 線（藍色實線）──
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 2.5;
+    // 進場與切換刻度時只展開曲線，刻度和網格保持固定。
+    if (reveal < 1) {
+      ctx.beginPath();
+      ctx.rect(left - 8, 0, (width + 16) * reveal, this._h);
+      ctx.clip();
+    }
+    const windowLine = new Path2D();
+    const threshold = new Path2D();
+    points.forEach((p, i) => {
+      windowLine.lineTo(x(i), y(p.cwnd));
+      threshold.lineTo(x(i), y(p.ssthresh));
+    });
+    if (byRtt) {
+      windowLine.lineTo(right, y(points[last].cwnd));
+      threshold.lineTo(right, y(points[last].ssthresh));
+    }
+    const area = new Path2D(windowLine);
+    area.lineTo(byRtt ? right : x(last), bottom);
+    area.lineTo(left, bottom);
+    area.closePath();
+    const fade = ctx.createLinearGradient(0, top, 0, bottom);
+    fade.addColorStop(0, blue + '24');
+    fade.addColorStop(1, blue + '04');
+    ctx.fillStyle = fade;
+    ctx.fill(area);
+
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    history.forEach((pt, i) => {
-      const x = xScale(i);
-      const y = yScale(pt.cwnd);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    // ── cwnd 填色區域 ──
-    ctx.save();
-    ctx.beginPath();
-    history.forEach((pt, i) => {
-      const x = xScale(i);
-      const y = yScale(pt.cwnd);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.lineTo(xScale(history.length - 1), yScale(0));
-    ctx.lineTo(xScale(0), yScale(0));
-    ctx.closePath();
-    const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
-    grad.addColorStop(0, 'rgba(59,130,246,.25)');
-    grad.addColorStop(1, 'rgba(59,130,246,.03)');
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.restore();
-
-    // ── 資料點 ──
-    history.forEach((pt, i) => {
-      const x = xScale(i);
-      // cwnd 點
-      ctx.fillStyle = '#3b82f6';
-      ctx.beginPath();
-      ctx.arc(x, yScale(pt.cwnd), 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      // ssthresh 點
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(x, yScale(pt.ssthresh), 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // 垂直線標示滑鼠所檢視的時間點。
-    const activeX = xScale(activeIndex);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(39,56,79,.55)';
-    ctx.lineWidth = 1.25;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(activeX, pad.top); ctx.lineTo(activeX, pad.top + plotH); ctx.stroke();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = amber;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke(threshold);
     ctx.setLineDash([]);
-    ctx.restore();
-  }
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = blue;
+    ctx.stroke(windowLine);
 
-  _roundRect(ctx, x, y, w, h, r) {
+    const point = (cx, cy, radius, color) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    points.forEach((p, i) => {
+      // 密集資料只在視窗變化的位置加點。
+      if (!i || x(i) - x(i - 1) >= 7 || p.cwnd !== points[i - 1].cwnd) {
+        point(x(i), y(p.cwnd), 2.2, blue);
+      }
+    });
+
+    // 同一時間可能有多個 ACK，標出當時最後一筆事件。
+    ctx.strokeStyle = '#759bbc';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
+    ctx.moveTo(cursor, top);
+    ctx.lineTo(cursor, bottom);
+    ctx.stroke();
+    const current = points[active];
+    point(x(active), y(current.ssthresh), 2.8, amber);
+    point(x(active), y(current.cwnd), 7, blue + '26');
+    point(x(active), y(current.cwnd), 4.8, '#fff');
+    point(x(active), y(current.cwnd), 3.4, blue);
+    ctx.fillStyle = blue;
+    ctx.font = `bold 11px ${this.fontFamily}`;
+    ctx.fillText(Number(position.toFixed(2)), cursor, bottom + 11);
+    ctx.restore();
   }
 }
 
 window.CwndChart = CwndChart;
-

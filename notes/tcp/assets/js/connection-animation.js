@@ -7,126 +7,172 @@
   const status = document.getElementById('connection-status-text');
   const skip = document.getElementById('connection-skip');
   const reset = document.getElementById('btn-reset');
-  const NS = 'http://www.w3.org/2000/svg';
+  const dashboard = document.getElementById('main-content');
+  const header = document.querySelector('.site-header');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const card = scene.querySelector('.connection-card');
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
   let runId = 0;
-  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  // 左邊的伺服器負責傳送資料。右邊的筆電是發起連線的用戶端。
   const steps = {
     handshake: [
-      ['syn','SYN','用戶端提出連線請求'],
-      ['synack','SYN + ACK','伺服器確認並回應'],
-      ['ack','ACK','用戶端確認，連線建立'],
+      ['client', 'SYN', '用戶端提出連線請求'],
+      ['server', 'SYN + ACK', '伺服器確認並回應'],
+      ['client', 'ACK', '用戶端確認，連線建立'],
     ],
     teardown: [
-      ['fin','FIN','用戶端請求結束連線'],
-      ['finack','ACK','伺服器確認收到'],
-      ['finack','FIN','伺服器請求結束連線'],
-      ['ack','ACK','用戶端確認，連線關閉'],
+      ['client', 'FIN', '用戶端請求結束連線'],
+      ['server', 'ACK', '伺服器確認收到'],
+      ['server', 'FIN', '伺服器請求結束連線'],
+      ['client', 'ACK', '用戶端確認，連線關閉'],
     ],
   };
-  const palette = {syn:'#3474c8',synack:'#3474c8',ack:'#19865f',fin:'#a27622',finack:'#a27622'};
-  function svgEl(tag, attrs = {}) {
-    const el = document.createElementNS(NS, tag);
-    Object.entries(attrs).forEach(([key,value]) => el.setAttribute(key,value));
+
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
     return el;
   }
-  function drawRows(sequence, mode) {
-    lanes.replaceChildren();
-    const svg = svgEl('svg',{class:'connection-diagram-svg',viewBox:'0 0 1000 760',role:'img','aria-label':'時間向下的 TCP 封包段時序圖'});
-    const defs = svgEl('defs');
-    const marker = svgEl('marker',{id:'packet-arrowhead',viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'8',markerHeight:'8',orient:'auto-start-reverse'});
-    marker.appendChild(svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'context-stroke'}));
-    defs.appendChild(marker); svg.appendChild(defs);
-    svg.appendChild(svgEl('line',{class:'endpoint-life sender-life',x1:'120',y1:'55',x2:'120',y2:'755'}));
-    svg.appendChild(svgEl('line',{class:'endpoint-life receiver-life',x1:'880',y1:'55',x2:'880',y2:'755'}));
-    const sender = svgEl('text',{class:'endpoint-name',x:'120',y:'35','text-anchor':'middle'}); sender.textContent='SENDER'; svg.appendChild(sender);
-    const receiver = svgEl('text',{class:'endpoint-name',x:'880',y:'35','text-anchor':'middle'}); receiver.textContent='RECEIVER'; svg.appendChild(receiver);
-    const yTop = mode === 'teardown' ? 125 : 150;
-    const yGap = mode === 'teardown' ? 165 : 225;
-    const movers = [];
-    sequence.forEach(([kind,label],index) => {
-      const reverse = mode === 'handshake' ? index === 1 : [1,2].includes(index);
-      const y1 = yTop + index*yGap;
-      const y2 = y1 + (mode === 'teardown' ? 95 : 110);
-      const sx = reverse ? 880 : 120, ex = reverse ? 120 : 880;
-      const path = svgEl('path',{class:`packet-arrow ${kind}`,d:`M ${sx} ${y1} L ${ex} ${y2}`,'marker-end':'url(#packet-arrowhead)',stroke:palette[kind]});
-      path.style.setProperty('--packet-color',palette[kind]); svg.appendChild(path);
-      const group = svgEl('g',{class:'packet-mover',transform:`translate(${sx} ${y1})`});
-      group.appendChild(svgEl('rect',{class:`packet-label-box ${kind}`,x:'-72',y:'-25',width:'144',height:'50',rx:'12',stroke:palette[kind],fill:'#fff'}));
-      const text = svgEl('text',{class:`packet-label-text ${kind}`,x:'0',y:'6','text-anchor':'middle',fill:palette[kind]}); text.textContent=label; group.appendChild(text);
-      svg.appendChild(group);
-      movers.push({group,sx,sy:y1,ex,ey:y2});
+
+  function drawRows(phase) {
+    const narrow = window.innerWidth < 650;
+    const width = narrow ? 800 : 1000;
+    const height = narrow ? 840 : 710;
+    const left = 142, right = width - left;
+    const svg = svgEl('svg', {
+      class: 'connection-diagram-svg', viewBox: `0 0 ${width} ${height}`,
+      role: 'img', 'aria-label': '時間向下的 TCP 封包段時序圖',
     });
-    lanes.appendChild(svg);
+    for (const [x, role, device] of [[left, 'SERVER', 'server'], [right, 'CLIENT', 'laptop']]) {
+      const label = svgEl('text', {class: 'endpoint-name', x, y: 177, 'text-anchor': 'middle'});
+      label.textContent = role;
+      svg.append(
+        svgEl('image', {href: `assets/img/${device}.svg`, x: x - 112, y: 0, width: 224, height: 145}),
+        label,
+        svgEl('line', {class: 'endpoint-life', x1: x, y1: 199, x2: x, y2: height - 8}),
+        svgEl('path', {d: `M${x - 9} 199h18 M${x - 9} ${height - 8}h18`, stroke: '#81a4c6', 'stroke-width': 2}),
+      );
+    }
+
+    const gap = (height - 238) / steps[phase].length;
+    const movers = steps[phase].map(([source, label], index) => {
+      const sx = source === 'server' ? left : right;
+      const ex = width - sx;
+      const sy = 229 + index * gap;
+      const ey = sy + gap * .59;
+      const color = label === 'ACK' ? 'var(--ack)' : label === 'FIN' ? '#b5740f' : 'var(--blue)';
+      const half = label === 'SYN + ACK' ? (narrow ? 106 : 76) : 52;
+      const angle = Math.atan2(ey - sy, ex - sx) * 180 / Math.PI;
+      const box = svgEl('g', {class: 'packet-mover', transform: `translate(${sx} ${sy})`});
+      const text = svgEl('text', {
+        class: 'packet-label-text', x: 0, y: narrow ? 9 : 6, 'text-anchor': 'middle', fill: color,
+      });
+      text.textContent = label;
+      box.append(svgEl('rect', {
+        class: 'packet-label-box', x: -half, y: -24, width: half * 2, height: 48, rx: 7, stroke: color,
+      }), text);
+      svg.append(
+        svgEl('path', {class: 'packet-arrow', d: `M${sx} ${sy} L${ex} ${ey}`, stroke: color}),
+        svgEl('path', {
+          d: 'M-10 -8 L10 0 -10 8 -6 0Z', fill: color,
+          transform: `translate(${width/2} ${(sy + ey)/2}) rotate(${angle})`,
+        }),
+        svgEl('circle', {cx: sx, cy: sy, r: 5, fill: color}),
+        svgEl('circle', {cx: ex, cy: ey, r: 5, stroke: color, 'stroke-width': 2, fill: '#fff'}),
+        box,
+      );
+      return {box, sx, sy, ex, ey};
+    });
+    lanes.replaceChildren(svg);
     return movers;
   }
-  async function movePacket(mover, thisRun) {
-    const start = performance.now(), duration = 400;
-    return new Promise(resolve => {
-      function frame(now) {
-        if (thisRun !== runId) return resolve(false);
-        const p = Math.min(1,(now-start)/duration);
-        const eased = 1-Math.pow(1-p,1.75);
-        const x=mover.sx+(mover.ex-mover.sx)*eased;
-        const y=mover.sy+(mover.ey-mover.sy)*eased;
-        mover.group.setAttribute('transform',`translate(${x} ${y})`);
-        if(p<1) requestAnimationFrame(frame); else resolve(true);
-      }
-      requestAnimationFrame(frame);
-    });
+
+  // 只移動封包標籤，線、裝置和背景保持靜止。交由瀏覽器補間以避免逐幀重寫 SVG。
+  function movePacket({box, sx, sy, ex, ey}, index) {
+    const duration = 460;
+    return box.animate([
+      {transform: `translate(${sx}px, ${sy}px)`},
+      {transform: `translate(${ex}px, ${ey}px)`},
+    ], {duration, delay: index * duration, easing: 'cubic-bezier(.32,.12,.5,1)', fill: 'both'});
   }
-  function finish() {
-    runId++;
+
+  // 直接等待實際的轉場，避免以定時器估算的結束時間和畫面不同步。
+  async function waitForTransition(element) {
+    await Promise.allSettled(element.getAnimations().map(a => a.finished));
+  }
+
+  // 新分頁的字型和裝置圖可能佔用最初幾幀。等連續兩幀穩定後再送出 SYN，
+  // 低更新率裝置最多多等八幀，略過動畫時可立即離開。
+  async function waitForFirstPaint(run) {
+    await document.fonts.ready;
+    let previous = await nextFrame();
+    let stable = 0;
+    for (let i = 0; i < 8 && stable < 2 && run === runId; i++) {
+      const now = await nextFrame();
+      stable = now - previous < 42 && performance.now() - now < 42 ? stable + 1 : 0;
+      previous = now;
+    }
+  }
+
+  async function finish() {
+    if (scene.hidden || scene.classList.contains('leaving')) return;
+    const run = ++runId;
     scene.classList.add('leaving');
     document.body.classList.remove('connection-intro');
-    document.body.classList.add('connection-revealing');
     status.textContent = '連線已就緒';
-    setTimeout(() => {
-      scene.hidden=true;
-      scene.classList.remove('leaving','complete','phase-switch','phase-enter');
-      document.body.classList.remove('connection-revealing');
-    },820);
+    header.inert = dashboard.inert = false;
+    if (document.activeElement === skip) reset.focus({preventScroll: true});
+    scene.inert = true;
+    await waitForTransition(scene);
+    if (run === runId) scene.hidden = true;
   }
-  async function play(mode) {
-    const thisRun=++runId;
-    document.body.classList.add('connection-presented');
-    document.body.classList.add('connection-intro');
-    scene.hidden=false; scene.classList.remove('leaving','complete','entering');
-    if(mode==='reconnect') {
-      document.body.classList.add('connection-returning');
-      scene.classList.add('entering');
-      requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('connection-returning')));
-      setTimeout(()=>scene.classList.remove('entering'),520);
-    }
-    const playPhase=async (phase,heading,subheading,messages) => {
-      scene.dataset.phase=phase;
-      title.textContent=heading; caption.textContent=subheading;
-      status.textContent=phase==='teardown' ? '依序關閉連線...' : '交換控制封包段，完成連線建立';
-      const movers=drawRows(steps[phase],phase);
-      for(let i=0;i<messages.length;i++) {
-        if(thisRun!==runId) return false;
-        if(!await movePacket(movers[i],thisRun)) return false;
-      }
-      status.textContent=phase==='teardown' ? '連線已關閉' : 'TCP 連線已建立';
-      return true;
-    };
-    if(mode==='handshake') {
-      await playPhase('handshake','建立連線','TCP 三次握手',['傳送 SYN，請求連線','收到 SYN + ACK，伺服器已準備好','傳送 ACK，TCP 連線建立']);
+
+  async function playPhase(phase, run) {
+    scene.dataset.phase = phase;
+    const closing = phase === 'teardown';
+    title.textContent = closing ? '關閉連線' : '建立連線';
+    caption.textContent = closing ? 'TCP 四次揮手' : 'TCP 三次握手';
+    const movers = drawRows(phase);
+    status.textContent = closing ? '準備關閉連線' : '準備建立連線';
+    if (scene.classList.contains('entering') || scene.classList.contains('phase-enter')) {
+      await waitForTransition(card);
     } else {
-      if(!await playPhase('teardown','關閉連線','TCP 四次揮手',['傳送 FIN，開始關閉連線','收到 ACK，伺服器確認收到','收到 FIN，伺服器請求關閉','傳送 ACK，連線已關閉'])) return;
-      if(thisRun!==runId) return;
-      scene.classList.add('phase-switch');
-      await wait(320);
-      if(thisRun!==runId) return;
-      scene.classList.remove('phase-switch');
-      scene.classList.add('phase-enter');
-      await playPhase('handshake','建立連線','TCP 三次握手',['傳送 SYN，請求連線','收到 SYN + ACK，伺服器已準備好','傳送 ACK，新 TCP 連線建立']);
-      scene.classList.remove('phase-enter');
+      await waitForFirstPaint(run);
     }
-    if(thisRun===runId){scene.classList.add('complete');finish();}
+    if (run !== runId) return;
+    // 同一幀排定整個握手流程，更新說明文字不會延遲下一個封包。
+    const motions = movers.map(movePacket);
+    for (const [i, motion] of motions.entries()) {
+      if (run !== runId) return;
+      status.textContent = steps[phase][i][2];
+      await motion.finished;
+    }
   }
-  skip.addEventListener('click',finish);
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!scene.hidden)finish();});
-  reset.addEventListener('click',()=>setTimeout(()=>play('reconnect'),0),true);
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>play('handshake'),{once:true});
-  else play('handshake');
+
+  async function play(reconnect) {
+    const run = ++runId;
+    document.body.classList.add('connection-intro');
+    scene.className = 'connection-scene';
+    scene.inert = scene.hidden = false;
+    if (reducedMotion.matches) return finish();
+    if (reconnect) skip.focus({preventScroll: true});
+    header.inert = dashboard.inert = true;
+    if (reconnect) {
+      scene.classList.add('entering');
+      await playPhase('teardown', run);
+      if (run !== runId) return;
+      scene.classList.replace('entering', 'phase-switch');
+      await waitForTransition(card);
+      if (run !== runId) return;
+      scene.classList.replace('phase-switch', 'phase-enter');
+    }
+    await playPhase('handshake', run);
+    if (run === runId) finish();
+  }
+
+  skip.addEventListener('click', finish);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') finish(); });
+  reset.addEventListener('click', () => play(true));
+  play(false);
 })();

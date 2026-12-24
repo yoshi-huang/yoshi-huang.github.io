@@ -4,10 +4,8 @@
  * 不做任何 TCP 計算；只讀取 tcpSession.snapshot 和 session.getPacket()。
  *
  * 功能：
- *  - 斜線時序圖 Canvas（拖曳尾端改順序、右鍵丟包）
- *  - Sender 欄左側：此時 Sender 的狀態標注（cwnd、in-flight、sendTime）
- *  - Receiver 欄右側：此時 Receiver 的狀態標注（nextExpAck、收到的 ACK）
- *  - 「檢查模式」：移動滑鼠時，顯示該時間戳兩端傳輸窗口的高亮範圍
+ *  - 封包段時序圖（滑鼠拖曳與右鍵、觸控點選編輯）
+ *  - 依選取時間同步更新傳送端、接收端、視窗歷史與事件紀錄
  */
 
 'use strict';
@@ -22,6 +20,10 @@ const dispNextAck  = $('disp-nextack');
 const dispDupAck   = $('disp-dupack');
 const dispState    = $('disp-state');
 const eventLogEl   = $('event-log');
+const analysisPanel = $('analysis-panel');
+const analysisButton = $('btn-analysis');
+const analysisTime = $('analysis-time');
+const analysisReadout = $('analysis-readout');
 const toast        = $('explanation-toast');
 const btnReset     = $('btn-reset');
 const initialSsthreshInput = $('initial-ssthresh');
@@ -32,13 +34,17 @@ const totalPacketsInput = $('total-packets');
 const btnApplyPackets = $('btn-apply-packets');
 const rwndInput = $('rwnd-input');
 const rwndValue = $('rwnd-value');
-const packetLimitHint = $('packet-limit-hint');
+const sheet = $('seq-sheet');
+const axis = $('seq-axis');
+const canvas = $('seq-canvas');
+const ctx = canvas.getContext('2d');
 const timeScrubber = $('time-scrubber');
 const timeReadout = $('time-readout');
 const eventStepBtn = $('event-step');
 const eventPlayBtn = $('event-play');
 const eventPauseBtn = $('event-pause');
 const eventCaption = $('event-caption');
+const analysisNote = $('analysis-note');
 const seqScroll    = $('seq-scroll');
 const tooltipEl    = $('seq-tooltip');
 let eventLogSource = null;
@@ -48,34 +54,45 @@ let currentLogIndex = -1;
 
 // 窗口面板 DOM
 const wndSenderTime  = $('wnd-sender-time');
-const wndSenderMeta  = $('wnd-sender-meta');
+const [senderCwnd, senderPending, senderEnd] = $('wnd-sender-meta').querySelectorAll('strong');
 const wndSenderList  = $('wnd-sender-list');
 const wndRecvTime    = $('wnd-receiver-time');
-const wndRecvMeta    = $('wnd-receiver-meta');
+const [receiverNext, receiverAck, receiverRwnd] = $('wnd-receiver-meta').querySelectorAll('strong');
 const wndRecvList    = $('wnd-receiver-list');
 
 // ── 模組依賴（只讀）──────────────────────────────────────
 const session = window.tcpSession;
 const RTT     = window.RTT_UNIT;
 const PROP    = window.PROP_DELAY;
+const theme   = getComputedStyle(document.documentElement);
+const fontFamily = theme.fontFamily;
+const dataColor = theme.getPropertyValue('--blue').trim();
+const ackColor = theme.getPropertyValue('--ack').trim();
+const retxColor = theme.getPropertyValue('--purple').trim();
+const dupColor = theme.getPropertyValue('--amber').trim();
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const senderSquares = document.querySelectorAll('#wnd-sender .packet-flow rect');
+const receiverSquares = document.querySelectorAll('#wnd-receiver .packet-flow rect');
 
 // ── Canvas ───────────────────────────────────────────────
-let canvas, ctx, chart;
+let chart;
 
 // ─────────────────────────────────────────────────────────
-// 時間橫向增加；每個封包段固定一列，資料與 ACK 分開走線，避免交叉。
+// 時間向右遞增，每個封包段的 DATA 與 ACK 共用一條水平線。
 // ─────────────────────────────────────────────────────────
-const LABEL_W = 40;
-const PAD_RIGHT = 5;
+const LABEL_COL = 42;
+const LABEL_W = LABEL_COL + 22;
+const PAD_RIGHT = 30;
 let ROW_H = 20;
-const HEADER_H = 30;
-const PAD_BOT = 18;
-const TIME_ZOOM = 1;
-let TIME_SCALE = 10;
+const AXIS_H = 43;
+const PAD_BOT = 6;
+let TIME_SCALE = 1;
+let viewLeft = 0;
 let CANVAS_W = 0;
 let CANVAS_H = 0;
 let MAX_TIME = 0;
-let PACKET_SEQS = [];
+const tracks = [];
+const transmissions = new Map();
 
 // ── 命中偵測 ─────────────────────────────────────────────
 let hitTargets = [];   // { seq, kind, tipX, tipY, r }
@@ -86,13 +103,17 @@ let drag = null;   // { seq, startMouseX, startArrivalTime, timeScale }
 // ── 檢查模式 ─────────────────────────────────────────────
 // 滑鼠在 Canvas 上移動時，我們追蹤游標的「時間座標」
 // 並在兩側時間線上繪製當時的窗口高亮
-let hoverTime = null;   // 目前滑鼠對應的時間值（null = 不在 Canvas 上）
+let hoverTime = null;   // 點選、拖曳時間軸或播放選定的時間，null 表示最終狀態
+let tracedSeq = null;
 let animationFrame = 0;
+let chartFrame = 0;
+let playbackTimer = 0;
 let playingEvents = false;
+let playbackUnit = 'event';
+let chartUnit = 'event';
 let playbackTime = -1;
 let playbackIndex = 0;
 let eventSequence = [];
-let dropSequenceIndex = new Map();
 let eventSequenceSnapshot = null;
 let lastCompletedEventCursor = null;
 let activeAnimationEvents = [];
@@ -105,30 +126,51 @@ let lastReceiverRowsSignature = null;
 //  初始化
 // ─────────────────────────────────────────────────────────
 function init() {
-  canvas = document.createElement('canvas');
-  canvas.setAttribute('id', 'seq-canvas');
-  canvas.setAttribute('aria-label', 'TCP Reno 封包段時間軸。時間向右，每列代表一個序號；拖曳資料端點可調整抵達時間，右鍵可切換丟包。');
-  seqScroll.innerHTML = '';
-  seqScroll.appendChild(canvas);
-  ctx = canvas.getContext('2d');
-
+  bindTermTips();
   chart = new window.CwndChart('cwnd-chart');
+  $('playback-unit').querySelector('[data-unit="rtt"]').title = `每步前進一個基準 RTT（${RTT} ms）`;
+  bindUnitSwitch('playback-unit', unit => {
+    stopEventPlayback();
+    playbackUnit = unit;
+    refreshEventSequence(session.snapshot);
+    eventCaption.textContent = unit === 'rtt' ? 'RTT 是送出資料到收到 ACK 的往返時間' : analysisNote.textContent;
+  });
+  bindUnitSwitch('chart-unit', unit => {
+    chartUnit = unit;
+    chart.canvas.style.cursor = unit === 'rtt' ? 'pointer' : '';
+    drawAnalysis(session.snapshot, hoverTime, true);
+  });
+  analysisButton.addEventListener('click', () => {
+    analysisPanel.showModal();
+    analysisButton.setAttribute('aria-expanded', 'true');
+    chart.resize();
+    drawAnalysis(session.snapshot, hoverTime, true);
+  });
+  $('close-analysis').addEventListener('click', closeAnalysis);
+  analysisPanel.addEventListener('cancel', e => {
+    e.preventDefault();
+    closeAnalysis();
+  });
+  analysisPanel.addEventListener('close', () => analysisButton.setAttribute('aria-expanded', 'false'));
+  analysisPanel.addEventListener('click', e => {
+    if (e.target !== analysisPanel) return;
+    const {left, right, top, bottom} = analysisPanel.getBoundingClientRect();
+    if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) closeAnalysis();
+  });
 
-  canvas.addEventListener('mousedown',    onMouseDown);
-  canvas.addEventListener('mousemove',    onMouseMoveCanvas);
-  canvas.addEventListener('mouseleave',   onMouseLeaveCanvas);
-  canvas.addEventListener('contextmenu',  onContextMenu);
-  window.addEventListener('mousemove',    onMouseMoveWindow);
-  window.addEventListener('mouseup',      onMouseUp);
-
+  bindCanvasInput(seekTime);
+  for (const list of [wndSenderList, wndRecvList]) {
+    list.addEventListener('mouseover', e => tracePacket(Number(e.target.dataset.seq) || null));
+    list.addEventListener('mouseleave', () => tracePacket(null));
+  }
   btnReset.addEventListener('click', () => {
-    stopEventPlayback(); playbackTime = -1; hoverTime = null;
+    resetPlayhead();
     session.reset();
     initialSsthreshInput.value = session.getInitialSsthresh();
     initialRtoInput.value = session.getInitialRto();
     totalPacketsInput.value = session.getMaxPackets();
     renderAll();
-    showToast('模擬已重置。');
+    _hideTooltip();
   });
 
   const applyInitialSsthresh = () => {
@@ -136,7 +178,7 @@ function init() {
     const value = Number(initialSsthreshInput.value);
     if (!session.setInitialSsthresh(value)) return;
     initialSsthreshInput.value = session.getInitialSsthresh();
-    hoverTime = null;
+    resetPlayhead();
     renderAll();
     showToast(`模擬已重置，初始 ssthresh = ${session.getInitialSsthresh()} MSS。`);
   };
@@ -150,7 +192,7 @@ function init() {
     const value = Number(initialRtoInput.value);
     if (!session.setInitialRto(value)) return;
     initialRtoInput.value = session.getInitialRto();
-    hoverTime = null;
+    resetPlayhead();
     renderAll();
     showToast(`模擬已重置，初始 RTO = ${session.getInitialRto()} ms。`);
   };
@@ -161,11 +203,10 @@ function init() {
 
   const applyMaxPackets = () => {
     if (!totalPacketsInput.reportValidity()) return;
-    stopEventPlayback();
     if (!session.setMaxPackets(Number(totalPacketsInput.value))) return;
     totalPacketsInput.value = session.getMaxPackets();
     syncRwndControl();
-    playbackTime = -1; hoverTime = null;
+    resetPlayhead();
     renderAll();
     showToast(`模擬已重置，總封包段數設為 ${session.getMaxPackets()}。`);
   };
@@ -182,19 +223,45 @@ function init() {
     renderAll();
   });
 
-  timeScrubber.addEventListener('input', () => {
+  function seekTime(time) {
     stopEventPlayback();
     lastCompletedEventCursor = null;
-    hoverTime = MAX_TIME * (Number(timeScrubber.value) / Number(timeScrubber.max));
+    hoverTime = Math.max(0, Math.min(MAX_TIME, Math.round(time)));
     playbackTime = hoverTime;
     refreshEventSequence(session.snapshot);
     revealTimelineTime(hoverTime);
     drawDiagram(session.snapshot);
     renderTimeViews(session.snapshot, hoverTime);
+  }
+  for (const input of [timeScrubber, analysisTime]) {
+    input.addEventListener('input', () => seekTime(input.valueAsNumber));
+    input.addEventListener('keydown', event => {
+      // 即使滑桿已經在端點，也能用 Home / End 將畫面捲回該時刻。
+      if (event.key !== 'Home' && event.key !== 'End') return;
+      event.preventDefault();
+      seekTime(event.key === 'Home' ? 0 : MAX_TIME);
+    });
+  }
+  chart.canvas.addEventListener('click', event => {
+    const time = chart.timeAtTick(event.offsetX);
+    if (time !== null) {
+      seekTime(time);
+      eventLogEl.scrollTop = 0;
+    }
+  });
+  axis.title = `點選刻度檢視時間，1 個基準 RTT = ${RTT} ms`;
+  axis.addEventListener('click', event => {
+    if (event.offsetX < LABEL_COL) return;
+    const time = xt(event.offsetX);
+    seekTime(event.offsetY < AXIS_H / 2 ? time : Math.round(time / RTT) * RTT);
   });
 
-  eventStepBtn.addEventListener('click', () => playNextEvent(false));
+  eventStepBtn.addEventListener('click', () => {
+    stopEventPlayback();
+    playNextEvent(false);
+  });
   eventPlayBtn.addEventListener('click', () => {
+    stopEventPlayback();
     if (playbackTime < 0 || playbackIndex >= eventSequence.length) {
       playbackTime = -1; playbackIndex = 0; lastCompletedEventCursor = null;
     }
@@ -205,19 +272,111 @@ function init() {
   });
   eventPauseBtn.addEventListener('click', pauseEventPlayback);
 
-  window.addEventListener('resize', renderAll);
+  window.addEventListener('resize', () => {
+    if (analysisPanel.open) chart.resize();
+    renderAll();
+  });
   renderAll();
+}
+
+async function closeAnalysis() {
+  if (!analysisPanel.open || analysisPanel.classList.contains('closing')) return;
+  cancelAnimationFrame(chartFrame);
+  analysisPanel.classList.add('closing');
+  const motion = analysisPanel.getAnimations().find(a => a.animationName === 'panelExit');
+  if (motion) await motion.finished.catch(() => {});
+  analysisPanel.close();
+  analysisPanel.classList.remove('closing');
+}
+
+// 狀態列與側欄會裁切溢出的內容，用頂層提示讓彈窗內外都能讀到同一份解說。
+function bindTermTips() {
+  let trigger, tip;
+  function hide() {
+    if (!tip) return;
+    tip.hidePopover();
+    trigger = tip = null;
+  }
+  function show(event) {
+    const target = event.target.closest('[aria-describedby^="tcp-tip-"]');
+    if (target === trigger) return;
+    hide();
+    if (!target) return;
+    trigger = target;
+    tip = $(target.getAttribute('aria-describedby'));
+    tip.showPopover();
+    const rect = target.getBoundingClientRect();
+    const left = rect.left + (rect.width - tip.offsetWidth) / 2;
+    const above = rect.top - tip.offsetHeight - 5;
+    const below = rect.bottom + 5;
+    const preferAbove = target.control === initialSsthreshInput || below + tip.offsetHeight > window.innerHeight - 8;
+    tip.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = (preferAbove && above >= 8 ? above : below) + 'px';
+  }
+  document.addEventListener('pointerover', show);
+  document.addEventListener('pointerout', event => {
+    if (event.pointerType !== 'touch' && !trigger?.contains(event.relatedTarget)) hide();
+  });
+  document.addEventListener('focusin', event => {
+    if (event.target !== trigger?.control && event.target.matches(':focus-visible')) show(event);
+  });
+  document.addEventListener('focusout', event => {
+    // 點擊標籤會把焦點交給對應的輸入欄，保留剛顯示的提示。
+    if (event.target === trigger && event.relatedTarget === trigger.control) return;
+    if (event.target === trigger || event.target === trigger?.control) hide();
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+}
+
+function bindUnitSwitch(id, select) {
+  const buttons = $(id).querySelectorAll('button');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      for (const item of buttons) item.setAttribute('aria-pressed', item === button);
+      select(button.dataset.unit);
+    });
+  }
+}
+
+function drawAnalysis(snap, t, reveal = false) {
+  if (!analysisPanel.open || analysisPanel.classList.contains('closing')) return;
+  cancelAnimationFrame(chartFrame);
+  analysisTime.value = timeScrubber.value;
+  analysisReadout.value = timeReadout.value;
+  analysisTime.setAttribute('aria-valuetext', timeReadout.value);
+  fillTrack(analysisTime);
+  renderEventLog(snap, t);
+  if (!reveal || reducedMotion.matches) {
+    chart.draw(snap.history, t, chartUnit, MAX_TIME);
+    return;
+  }
+  const start = performance.now();
+  const drawFrame = now => {
+    const progress = Math.min(1, Math.max(0, (now - start) / 420));
+    chart.draw(snap.history, t, chartUnit, MAX_TIME, 1 - (1 - progress) ** 2);
+    if (progress < 1) chartFrame = requestAnimationFrame(drawFrame);
+  };
+  drawFrame(start);
 }
 
 // ─────────────────────────────────────────────────────────
 //  全量渲染
 // ─────────────────────────────────────────────────────────
 function renderAll() {
+  clearArrivalWaves();
   const snap = session.snapshot;
   layoutCanvas(snap);
+  if (hoverTime !== null && hoverTime > MAX_TIME) playbackTime = hoverTime = MAX_TIME;
+  for (const input of [timeScrubber, analysisTime]) {
+    input.max = String(MAX_TIME);
+    input.step = '1';
+  }
   drawDiagram(snap);
   renderTimeViews(snap, hoverTime);
-  packetLimitHint.textContent = `累積確認 ${session.getMaxPackets()} 個封包段後停止`;
+  timeScrubber.title = `累積確認 ${session.getMaxPackets()} 個封包段後停止`;
   refreshEventSequence(snap);
 }
 
@@ -225,10 +384,17 @@ function formatRwnd(value) {
   return value === session.getMaxPackets() + 1 ? '無上限' : `${value} MSS`;
 }
 
+function fillTrack(input) {
+  const fraction = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+  input.style.setProperty('--progress', `${100 * fraction}%`);
+}
+
 function syncRwndControl() {
   rwndInput.max = String(session.getMaxPackets() + 1);
   rwndInput.value = String(session.getRwnd());
   rwndValue.value = formatRwnd(session.getRwnd());
+  rwndInput.setAttribute('aria-valuetext', rwndValue.value);
+  fillTrack(rwndInput);
 }
 
 function refreshEventSequence(snap) {
@@ -240,23 +406,17 @@ function refreshEventSequence(snap) {
     if (ev.kind === 'send' && ev.dropped) {
       const pkt = session.getPacket(ev.seq);
       const end = pkt?.arrivalTime ?? ev.t + PROP;
-      return [{ ev: { ...ev, kind: 'loss' }, sourceIndex, time: ev.t + (end - ev.t) * 0.55 }];
+      return [{ ev: { ...ev, kind: 'loss' }, sourceIndex, time: lossPoint(ev.t, end) }];
     }
     if (ev.kind === 'ack' && ev.dropped) {
-      return [{ ev: { ...ev, kind: 'ack-loss' }, sourceIndex, time: ev.tSend + (ev.tArrive - ev.tSend) * 0.55 }];
+      return [{ ev: { ...ev, kind: 'ack-loss' }, sourceIndex, time: lossPoint(ev.tSend, ev.tArrive) }];
     }
     if (ev.kind === 'retx' && ev.dropped) {
-      return [{ ev: { ...ev, kind: 'retx-loss' }, sourceIndex, time: ev.tSend + (ev.tArrive - ev.tSend) * 0.55 }];
+      return [{ ev: { ...ev, kind: 'retx-loss' }, sourceIndex, time: lossPoint(ev.tSend, ev.tArrive) }];
     }
     return [{ ev, sourceIndex, time: ev.tArrive ?? ev.tSend ?? ev.t ?? 0 }];
   })
     .sort((a, b) => a.time - b.time || a.sourceIndex - b.sourceIndex);
-  dropSequenceIndex = new Map();
-  eventSequence.forEach((item, index) => {
-    if (['loss', 'ack-loss', 'retx-loss'].includes(item.ev.kind)) {
-      dropSequenceIndex.set(_dropEventKey(item.ev), index);
-    }
-  });
   playbackIndex = eventSequence.findIndex(item => item.time > playbackTime + 0.001
     || (lastCompletedEventCursor
       && Math.abs(item.time - lastCompletedEventCursor.time) <= 0.001
@@ -264,26 +424,13 @@ function refreshEventSequence(snap) {
   if (playbackIndex < 0) playbackIndex = eventSequence.length;
 }
 
-function _dropEventKey(ev) {
-  return `${ev.kind}:${ev.seq}:${ev.attempt ?? 0}`;
-}
-
-function _dropAnimationPending(kind, seq, attempt = 0) {
-  const index = dropSequenceIndex.get(`${kind}:${seq}:${attempt}`);
-  return index !== undefined && index >= playbackIndex;
-}
-
-function eventDescription(ev) {
-  if (ev.kind === 'loss') return { title: `P${ev.seq} LOST`, detail: '資料封包段在路徑中斷；TCP 等待 Duplicate ACK 或 RTO 才調整壅塞視窗', tone: 'loss' };
-  if (ev.kind === 'ack-loss') return { title: `ACK ${ev.ackNum} LOST`, detail: 'ACK 回程中斷，Sender 不會收到此確認', tone: 'loss' };
-  if (ev.kind === 'retx-loss') return { title: `P${ev.seq} 重傳封包段 LOST`, detail: `第 ${ev.attempt} 次重傳在路徑中遺失`, tone: 'loss' };
-  if (ev.kind === 'send' && ev.dropped) return { title: `P${ev.seq} LOST`, detail: '封包段在路徑中遺失，等待 ACK 或 RTO', tone: 'loss' };
-  if (ev.kind === 'send') return { title: `P${ev.seq} · DATA 傳送`, detail: `SEQ=${ev.seq} 從 Sender 出發`, tone: 'data' };
-  if (ev.kind === 'arrive') return { title: `P${ev.seq} · 抵達 Receiver`, detail: 'Receiver 收到資料並更新累積確認狀態', tone: 'receive' };
-  if (ev.kind === 'ack') return { title: `ACK ${ev.ackNum}${ev.isDup ? ' · DUPLICATE ACK' : ' · 累積確認'}`, detail: ev.isDup ? `重複 ACK #${ev.dupN || 1} 回到 Sender` : `確認進度更新至 P${ev.ackNum}`, tone: ev.isDup ? 'dup' : 'ack' };
-  if (ev.kind === 'retx') return { title: `P${ev.seq} · RETRANSMISSION`, detail: `第 ${ev.attempt} 次重傳沿資料路徑送出`, tone: 'retx' };
-  if (ev.kind === 'timeout') return { title: `RTO TIMEOUT · P${ev.seq}`, detail: `等待逾時；TCP Reno 進入 Slow Start`, tone: 'timeout' };
-  return { title: `P${ev.seq} · 網路事件`, detail: 'TCP Reno 狀態已更新', tone: 'receive' };
+// 播放時附上這一步的事件數或封包編號，解說仍跟隨當下的 TCP 狀態。
+function stepLabel(events, byRtt) {
+  if (byRtt || events.length !== 1) return `${events.length} 個事件`;
+  const [ev] = events;
+  if (ev.kind === 'timeout') return 'RTO';
+  if (ev.kind === 'ack' || ev.kind === 'ack-loss') return `ACK ${ev.ackNum}`;
+  return `P${ev.seq}`;
 }
 
 function playNextEvent(continuePlaying) {
@@ -291,208 +438,328 @@ function playNextEvent(continuePlaying) {
   // playbackTime here skips sibling events that share the same timestamp.
   if (playbackIndex >= eventSequence.length) {
     if (continuePlaying) stopEventPlayback();
-    eventCaption.textContent = '已播放至目前模擬的最後事件';
+    eventCaption.textContent = analysisNote.textContent;
     return;
   }
   const firstItem = eventSequence[playbackIndex];
-  const batchTime = firstItem.time;
-  let batchEnd = playbackIndex + 1;
-  while (batchEnd < eventSequence.length && Math.abs(eventSequence[batchEnd].time - batchTime) <= 0.001) batchEnd++;
+  const byRtt = playbackUnit === 'rtt';
+  const from = Math.max(0, playbackTime);
+  const batchTime = byRtt ? Math.min(from + RTT, eventSequence.at(-1).time) : firstItem.time;
+  let batchEnd = playbackIndex;
+  while (batchEnd < eventSequence.length && eventSequence[batchEnd].time <= batchTime + 0.001) batchEnd++;
   const batch = eventSequence.slice(playbackIndex, batchEnd);
   const batchEvents = batch.map(item => item.ev);
-  const descriptions = batchEvents.map(eventDescription);
-  if (batch.length === 1) {
-    eventCaption.textContent = `${descriptions[0].title} · ${descriptions[0].detail}`;
-  } else {
-    const titles = descriptions.slice(0, 3).map(d => d.title).join('、');
-    const remainder = batch.length > 3 ? ` 等 ${batch.length} 個事件` : '';
-    eventCaption.textContent = `同時發生 ${batch.length} 個事件 · ${titles}${remainder}`;
+  // 播放到下方的封包段時，讓整批事件盡量同時出現在視野中。
+  const rows = batchEvents.map(ev => trackY(ev) - ROW_H / 2);
+  if (rows.length) {
+    const top = Math.min(...rows);
+    const bottom = Math.max(...rows) + ROW_H;
+    const height = seqScroll.clientHeight - AXIS_H;
+    if (top < seqScroll.scrollTop || bottom > seqScroll.scrollTop + height) {
+      seqScroll.scrollTop = Math.max(0, Math.min(top, bottom - height + ROW_H));
+    }
   }
-  const from = Math.min(playbackTime, batchTime);
+  const label = stepLabel(batchEvents, byRtt);
+  let nextCue = 0;
   activeAnimationStartTime = from;
   const start = performance.now();
-  const duration = batchEvents.some(ev => ev.kind === 'timeout') ? 1100
+  const duration = byRtt ? 1050 : batchEvents.some(ev => ev.kind === 'timeout') ? 1100
     : batchEvents.some(ev => ev.kind === 'ack' || ev.kind === 'ack-loss') ? 650 : 580;
   const animate = now => {
     const progress = Math.min(1, (now - start) / duration);
-    activeAnimationEvents = batchEvents;
+    activeAnimationEvents = byRtt ? [] : batchEvents;
     activeAnimationProgress = progress;
     playbackTime = from + (batchTime - from) * (progress * progress * (3 - 2 * progress));
     hoverTime = playbackTime;
     revealTimelineTime(playbackTime);
     drawDiagram(session.snapshot);
-    renderTimeViews(session.snapshot, playbackTime);
+    // 一個 RTT 內可能有多批抵達事件，依實際抵達時間各播放一次。
+    while (nextCue < batch.length && batch[nextCue].time <= playbackTime + 0.001) {
+      pulseArrival(batch[nextCue++]);
+    }
+    renderTimeViews(session.snapshot, playbackTime, label);
     if (progress < 1) animationFrame = requestAnimationFrame(animate);
     else {
       playbackTime = batchTime;
-      lastCompletedEventCursor = { time: batchTime, sourceIndex: batch[batch.length - 1].sourceIndex };
+      lastCompletedEventCursor = batch.length ? { time: batchTime, sourceIndex: batch.at(-1).sourceIndex } : null;
       playbackIndex = batchEnd;
       activeAnimationEvents = [];
       activeAnimationProgress = 0;
       drawDiagram(session.snapshot);
-      renderTimeViews(session.snapshot, playbackTime);
-      if (continuePlaying && playingEvents) setTimeout(() => playNextEvent(true), 180);
+      renderTimeViews(session.snapshot, playbackTime, continuePlaying ? label : '');
+      if (continuePlaying && playingEvents) playbackTimer = setTimeout(() => playNextEvent(true), 180);
       else if (!continuePlaying) eventPauseBtn.disabled = true;
     }
   };
   animationFrame = requestAnimationFrame(animate);
 }
 
-function stopEventPlayback() {
+function resetPlayhead() {
+  stopEventPlayback(false);
+  playbackTime = -1;
+  hoverTime = null;
+  seqScroll.scrollTop = seqScroll.scrollLeft = 0;
+  wndSenderList.scrollTop = wndRecvList.scrollTop = eventLogEl.scrollTop = 0;
+}
+
+function stopEventPlayback(redraw = true) {
+  clearArrivalWaves();
   playingEvents = false;
+  clearTimeout(playbackTimer);
   cancelAnimationFrame(animationFrame);
   eventPlayBtn.disabled = false;
   eventPauseBtn.disabled = true;
   activeAnimationEvents = [];
-  drawDiagram(session.snapshot);
+  if (redraw) drawDiagram(session.snapshot);
   activeAnimationStartTime = -1;
 }
 
 function pauseEventPlayback() {
   playingEvents = false;
+  clearTimeout(playbackTimer);
   cancelAnimationFrame(animationFrame);
   eventPlayBtn.disabled = false;
   eventPauseBtn.disabled = true;
-  eventCaption.textContent = '已暫停 · 可從目前位置繼續';
+  eventCaption.textContent = analysisNote.textContent;
 }
 
-function renderTimeViews(snap, t) {
-  const selectedTime = t === null || t === undefined ? MAX_TIME : t;
-  timeScrubber.value = String(Math.round((selectedTime / MAX_TIME) * Number(timeScrubber.max)));
-  timeReadout.value = `t=${Math.round(selectedTime)}`;
-  timeReadout.textContent = `t=${Math.round(selectedTime)}`;
-  renderVars(snap, t);
-  renderEventLog(snap, t);
-  chart.draw(snap.history, t);
-  renderWindowPanels(t);
+// 只解釋目前選定的時刻，不提前顯示後續的重傳或確認。
+function explainTcp(snap, state) {
+  const {tcpPhase, cwnd, ssthresh, rwnd, dupAckCount, sndUna} = state;
+  if (tcpPhase === 'Fast Recovery') {
+    if (dupAckCount === 3) return `3 個重複 ACK 暗示缺包，快速重傳 P${sndUna}`;
+    if (dupAckCount > 3) return '快速恢復中，每個重複 ACK 讓 cwnd 增加 1 MSS';
+    return `只確認了部分資料，繼續重傳 P${sndUna}`;
+  }
+  const latest = snap.history.findLast(point => point.time <= state.t);
+  if (latest?.label === 'RTO') return '確認逾時，cwnd 降至 1 MSS，重回慢啟動';
+  if (dupAckCount > 0) return `ACK 重複 ${dupAckCount} 次，P${sndUna} 可能延遲或遺失`;
+  if (state.receiverPackets.some(p => p.receiverState === 'arrived-ooo')) {
+    return `還缺 P${state.receiverNextExpAck}，接收端只能確認到 ACK ${state.receiverCumAck}`;
+  }
+  const waiting = transmissions.get(transmissionKey({seq: sndUna}));
+  if (waiting) {
+    const {pkt, ack} = waiting;
+    if (pkt.dropped && state.t >= lossPoint(pkt.sendTime, pkt.arrivalTime)) {
+      return `P${sndUna} 遺失，傳送端仍要等重複 ACK 或逾時`;
+    }
+    if (ack?.dropped && state.t >= lossPoint(ack.tSend, ack.tArrive)) {
+      return `ACK ${ack.ackNum} 遺失，後續 ACK 仍可累積確認`;
+    }
+  }
+  if (rwnd < cwnd) return `rwnd < cwnd，最多可有 ${rwnd} MSS 等待確認`;
+  if (state.receiverCumAck > state.senderCumAck && state.receiverCumAck > 1) {
+    return `ACK ${state.receiverCumAck} 累積確認了 P1 到 P${state.receiverCumAck}`;
+  }
+  if (tcpPhase === 'Slow Start') return '慢啟動時，新 ACK 讓 cwnd 每 RTT 約翻倍';
+  if (cwnd === ssthresh && latest) {
+    const previous = snap.stateTimeline.findLast(point => point.time < latest.time);
+    if (previous?.tcpPhase === 'Fast Recovery') return `缺口補齊，cwnd 回到門檻 ${ssthresh} MSS`;
+    return `cwnd 達到門檻 ${ssthresh} MSS，轉入壅塞避免`;
+  }
+  return '壅塞避免時，cwnd 每 RTT 約增加 1 MSS';
+}
+
+function renderTimeViews(snap, t, label = '') {
+  const selectedTime = Math.max(0, Math.min(MAX_TIME, t ?? MAX_TIME));
+  timeScrubber.value = String(Math.round(selectedTime));
+  fillTrack(timeScrubber);
+  timeReadout.value = formatTime(selectedTime);
+  timeScrubber.setAttribute('aria-valuetext', timeReadout.value);
+  const state = session.queryAt(selectedTime);
+  const note = explainTcp(snap, state);
+  if (analysisNote.textContent !== note) analysisNote.textContent = note;
+  const caption = label ? `${label} · ${note}` : note;
+  if (eventCaption.textContent !== caption) eventCaption.textContent = caption;
+  renderVars(t == null ? snap.finalState : state);
+  drawAnalysis(snap, t);
+  renderWindowPanels(t, state, !!label && !reducedMotion.matches);
+}
+
+function formatTime(t) {
+  return `${Math.round(t)} ms · ${Number((t / RTT).toFixed(2))} RTT`;
 }
 
 // ─────────────────────────────────────────────────────────
 //  Canvas 尺寸
 // ─────────────────────────────────────────────────────────
 function layoutCanvas(snap) {
-  const scrollW = seqScroll.clientWidth || 700;
-  const plotW = scrollW - LABEL_W - PAD_RIGHT;
-  CANVAS_W = Math.ceil(LABEL_W + plotW * TIME_ZOOM + PAD_RIGHT);
-  let maxT = RTT;
-  for (const ev of snap.drawEvents) {
-    const t = ev.tArrive ?? ev.tSend ?? ev.t ?? 0;
-    if (t > maxT) maxT = t;
-  }
-  for (const pkt of session.getAllPackets()) {
-    if (pkt.arrivalTime > maxT) maxT = pkt.arrivalTime;
-  }
-  MAX_TIME = maxT + RTT * 0.35;
-  PACKET_SEQS = [...new Set([
-    ...snap.drawEvents.filter(e => e.kind === 'send' || e.kind === 'retx').map(e => e.seq),
-    ...session.getAllPackets().map(p => p.seq),
-  ])].sort((a, b) => a - b);
-  const viewportH = seqScroll.clientHeight || 400;
-  const rowCount = Math.max(1, PACKET_SEQS.length);
-  ROW_H = Math.max(14, Math.min(20, (viewportH - HEADER_H - PAD_BOT) / rowCount));
-  CANVAS_H = Math.max(viewportH, HEADER_H + PACKET_SEQS.length * ROW_H + PAD_BOT);
-  TIME_SCALE = Math.max(0.1, (plotW * TIME_ZOOM) / MAX_TIME);
+  const packets = snap.packets;
+  const maxEvent = Math.max(...snap.drawEvents.map(ev => ev.tArrive ?? ev.tSend ?? ev.t ?? 0));
+  MAX_TIME = Math.ceil(Math.max(1, maxEvent, ...packets.map(p => p.arrivalTime)));
+
+  // 捲動區保留完整時間長度，Canvas 只畫可見的橫向範圍。
+  // 即使等待 RTO 很久，也不縮短正常的資料線段，或配置數萬像素寬的畫布。
+  const leftTime = seqScroll.scrollLeft / TIME_SCALE;
+  CANVAS_W = seqScroll.clientWidth;
+  const available = CANVAS_W - LABEL_W - PAD_RIGHT;
+  const legWidth = Math.min(54, Math.max(32, Math.round(available / 11)));
+  TIME_SCALE = legWidth / PROP;
+  const sheetWidth = Math.max(CANVAS_W, Math.ceil(MAX_TIME * TIME_SCALE) + LABEL_W + PAD_RIGHT);
+  sheet.style.width = sheetWidth + 'px';
+  const viewportH = seqScroll.clientHeight - AXIS_H;
+  layoutTracks(snap);
+  const rowCount = Math.max(1, tracks.length);
+  ROW_H = Math.max(20, Math.min(26, Math.floor((viewportH - PAD_BOT) / rowCount)));
+  CANVAS_H = Math.max(viewportH, rowCount * ROW_H + PAD_BOT);
 
   const dpr = window.devicePixelRatio || 1;
-  const scrollTop = seqScroll.scrollTop;
-  const scrollLeft = seqScroll.scrollLeft;
-  canvas.width = CANVAS_W * dpr;
-  canvas.height = CANVAS_H * dpr;
-  canvas.style.width = CANVAS_W + 'px';
-  canvas.style.height = CANVAS_H + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  seqScroll.scrollTop = scrollTop;
-  seqScroll.scrollLeft = scrollLeft;
+  for (const [el, height] of [[canvas, CANVAS_H], [axis, AXIS_H]]) {
+    el.width = Math.round(CANVAS_W * dpr);
+    el.height = Math.round(height * dpr);
+    el.style.width = CANVAS_W + 'px';
+    el.style.height = height + 'px';
+    el.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  seqScroll.scrollLeft = leftTime * TIME_SCALE;
+  viewLeft = seqScroll.scrollLeft;
+  drawAxis();
 }
 
-function tx(t) { return LABEL_W + t * TIME_SCALE; }
-function xt(x) { return Math.max(0, (x - LABEL_W) / TIME_SCALE); }
-function rowY(seq) { return HEADER_H + PACKET_SEQS.indexOf(seq) * ROW_H; }
+function tx(t) { return LABEL_W + t * TIME_SCALE - viewLeft; }
+function xt(x) { return Math.min(MAX_TIME, Math.max(0, (x - LABEL_W + viewLeft) / TIME_SCALE)); }
+// 一次傳送占用同一列，直到 ACK 抵達或封包遺失。新一輪 RTX 若與舊資料或 ACK 重疊，
+// 只在這個序號下方增列。沒有重疊的後續嘗試可以沿用空出的列。
+function transmissionKey({seq, attempt = 0}) { return `${seq}:${attempt}`; }
+
+function layoutTracks(snap) {
+  tracks.length = 0;
+  transmissions.clear();
+  const acks = new Map();
+  for (const ev of snap.drawEvents) {
+    if (ev.kind === 'ack') acks.set(transmissionKey(ev), ev);
+  }
+  const packets = [...snap.packets].sort((a, b) => a.seq - b.seq || a.attempt - b.attempt);
+  let first = 0;
+  for (const pkt of packets) {
+    const key = transmissionKey(pkt);
+    const ack = acks.get(key);
+    const start = ack ? ack.tSend : pkt.sendTime;
+    const end = ack ? ack.tArrive : pkt.arrivalTime;
+    const until = (ack ?? pkt).dropped ? lossPoint(start, end) : end;
+    if (tracks[first]?.seq !== pkt.seq) first = tracks.length;
+    let index = first;
+    // 線段之外多留出端點、逾時記號的空間。
+    while (index < tracks.length && (pkt.sendTime - tracks[index].until) * TIME_SCALE < 12) index++;
+    if (index === tracks.length) tracks.push({seq: pkt.seq, extra: index > first});
+    tracks[index].until = until;
+    transmissions.set(key, {pkt, ack, index});
+  }
+}
+
+function trackY(ev) {
+  // 逾時事件沒有 attempt，與同一時刻開始的重傳對齊。
+  if (ev.kind === 'timeout') {
+    ev = session.snapshot.packets.find(p => p.seq === ev.seq && p.isRetx && p.sendTime === ev.t) ?? ev;
+  }
+  return (transmissions.get(transmissionKey(ev)).index + 0.5) * ROW_H;
+}
+
+function lossPoint(start, end) { return start + (end - start) * 0.55; }
+
 function revealTimelineTime(t) {
-  const x = tx(t);
+  const x = LABEL_W + t * TIME_SCALE;
   const left = seqScroll.scrollLeft;
-  const right = left + seqScroll.clientWidth;
-  if (x < left + 40) seqScroll.scrollLeft = Math.max(0, x - 40);
-  else if (x > right - 40) seqScroll.scrollLeft = Math.min(CANVAS_W - seqScroll.clientWidth, x - seqScroll.clientWidth + 40);
+  if (x < left + LABEL_W + 12) seqScroll.scrollLeft = x - LABEL_W - 12;
+  else if (x > left + CANVAS_W - 40) seqScroll.scrollLeft = x - CANVAS_W + 40;
 }
 
-// ─────────────────────────────────────────────────────────
-//  主繪圖
-// ─────────────────────────────────────────────────────────
+// 尺規和網格共用 1/4 RTT 刻度，將基準 RTT 與絕對毫秒分列。
+function visibleTicks(draw) {
+  const step = RTT / 4;
+  const first = Math.ceil(xt(LABEL_COL) / step);
+  const last = Math.floor((CANVAS_W - LABEL_W + viewLeft) / (TIME_SCALE * step));
+  for (let i = first; i <= last; i++) {
+    draw(Math.round(tx(i * step)), i * step, i % 4 === 0);
+  }
+}
+
+function drawAxis() {
+  const g = axis.getContext('2d');
+  g.fillStyle = '#f3f7fa';
+  g.fillRect(0, 0, CANVAS_W, AXIS_H);
+  g.textAlign = 'center';
+  g.font = `600 11px ${fontFamily}`;
+  g.fillStyle = '#405d76';
+  g.fillText('ms', LABEL_COL / 2, 15);
+  g.fillStyle = dataColor;
+  g.fillText('RTT', LABEL_COL / 2, 31);
+
+  visibleTicks((x, t, major) => {
+    g.fillStyle = major ? '#83a5c0' : '#bfd2e2';
+    g.fillRect(x, AXIS_H, 1, major ? -7 : -3);
+    const halfLabel = String(t).length * 3.5 + 2;
+    if (!major || t > MAX_TIME || x < LABEL_COL + halfLabel || x > CANVAS_W - halfLabel) return;
+    g.fillStyle = '#344f69';
+    g.fillText(t, x, 15);
+    g.fillStyle = dataColor;
+    g.fillText(t / RTT, x, 31);
+  });
+  g.fillStyle = '#cbdde9';
+  g.fillRect(LABEL_COL - 1, 0, 1, AXIS_H);
+  g.fillRect(0, AXIS_H - 1, CANVAS_W, 1);
+}
+
 function drawDiagram(snap) {
+  if (viewLeft !== seqScroll.scrollLeft) {
+    viewLeft = seqScroll.scrollLeft;
+    drawAxis();
+  }
   const W = CANVAS_W;
   const H = CANVAS_H;
-
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#fbfcfe';
+  ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, W, H);
-  const plotRight = W - PAD_RIGHT;
-  const rowBottom = HEADER_H + PACKET_SEQS.length * ROW_H;
-
-  // 時間橫向增加；每個序號一列，資料與 ACK 各有固定軌道。
-  ctx.fillStyle = '#f3f7fd';
-  ctx.fillRect(0, 0, W, HEADER_H - 3);
-  ctx.fillStyle = '#6b7a8e';
-  ctx.font = '9px Segoe UI,system-ui,sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('封包段', 7, 12);
-  
-  const tickStep = RTT * Math.max(1, Math.ceil(MAX_TIME / RTT / 12));
-  ctx.font = '9px Consolas,Courier New,monospace';
+  ctx.fillStyle = '#f7fafc';
+  ctx.fillRect(0, 0, LABEL_COL, H);
   ctx.textAlign = 'center';
-  for (let t = 0; t <= MAX_TIME; t += tickStep) {
-    const x = tx(t);
-    ctx.strokeStyle = 'rgba(103,122,148,.34)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2, 4]);
-    ctx.beginPath(); ctx.moveTo(x, HEADER_H - 2); ctx.lineTo(x, rowBottom); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#8491a3';
-    ctx.fillText(`${Math.round(t)}`, x, HEADER_H - 5);
+  ctx.font = `11px ${fontFamily}`;
+  for (const [index, {seq, extra}] of tracks.entries()) {
+    const y = index * ROW_H;
+    if (seq === tracedSeq || extra) {
+      ctx.fillStyle = seq === tracedSeq ? '#e6f0f8' : '#faf8ff';
+      ctx.fillRect(0, y, W, ROW_H);
+    }
+    ctx.fillStyle = seq % 5 ? '#ebf1f6' : '#d8e6ef';
+    const inset = tracks[index + 1]?.extra ? LABEL_COL : 0;
+    ctx.fillRect(inset, y + ROW_H - 1, W - inset, 1);
+    if (extra) {
+      ctx.fillStyle = '#926fc3';
+      ctx.fillRect(7, y + 1, 1, ROW_H / 2);
+      ctx.fillRect(7, y + ROW_H / 2, 5, 1);
+      ctx.fillText('RTX', LABEL_COL / 2 + 4, y + ROW_H / 2 + 3.5);
+    } else {
+      ctx.fillStyle = '#44647d';
+      ctx.fillText(`P${seq}`, LABEL_COL / 2, y + ROW_H / 2 + 3.5);
+    }
   }
-
-  ctx.textAlign = 'left';
-  for (const seq of PACKET_SEQS) {
-    const y = rowY(seq);
-    ctx.fillStyle = seq % 2 ? '#fff' : '#fafbfd';
-    ctx.fillRect(0, y, W, ROW_H);
-    ctx.strokeStyle = '#dce3ec';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, y + ROW_H); ctx.lineTo(W, y + ROW_H); ctx.stroke();
-    ctx.fillStyle = '#516176';
-    ctx.font = `600 ${ROW_H < 16 ? 8 : 9}px Consolas,Courier New,monospace`;
-    ctx.fillText(`P${seq}`, 7, y + ROW_H * 0.66);
-    ctx.fillStyle = '#d7dee8';
-    ctx.fillRect(LABEL_W, y + ROW_H * 0.22, Math.max(1, plotRight - LABEL_W), 1);
-    ctx.fillRect(LABEL_W, y + ROW_H * 0.74, Math.max(1, plotRight - LABEL_W), 1);
-  }
+  ctx.fillStyle = '#cbdde9';
+  ctx.fillRect(LABEL_COL - 1, 0, 1, H);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(LABEL_COL, 0, W - LABEL_COL, H);
+  ctx.clip();
+  visibleTicks((x, t, major) => {
+    ctx.fillStyle = major ? '#d1e1ee' : '#eef4f8';
+    ctx.fillRect(x, 0, 1, H);
+  });
 
   hitTargets = [];
-  const ackIndexBySeq = new Map();
-
   for (const ev of snap.drawEvents) {
-    if (ev.kind === 'send') drawSendArrow(ev);
-    if (ev.kind === 'retx') drawRetxArrow(ev);
+    if (ev.kind === 'send' || ev.kind === 'retx') drawDataArrow(ev);
     if (ev.kind === 'timeout') drawTimeoutMarker(ev);
-    if (ev.kind === 'ack') {
-      const seq = ev.seq ?? Math.max(1, ev.ackNum || 1);
-      const ackIndex = ackIndexBySeq.get(seq) ?? 0;
-      ackIndexBySeq.set(seq, ackIndex + 1);
-      drawAckArrow(ev, seq, ackIndex);
-    }
+    if (ev.kind === 'ack') drawAckArrow(ev);
   }
 
   if (hoverTime !== null && hoverTime >= 0) drawInspectOverlay(hoverTime, H);
+  ctx.restore();
 }
 
 function drawTimeoutMarker(ev) {
-  const x = tx(ev.t), y = rowY(ev.seq) + ROW_H * 0.49;
+  const x = tx(ev.t), y = trackY(ev);
   ctx.save();
   ctx.strokeStyle = '#cf5c5c'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 2.5); ctx.moveTo(x, y); ctx.lineTo(x + 2, y + 1); ctx.stroke();
-  ctx.fillStyle = '#a84343'; ctx.font = '7px Segoe UI,sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('', x + 6, y + 2.5);
   ctx.restore();
 }
 
@@ -502,15 +769,15 @@ function drawTimeoutMarker(ev) {
 function drawInspectOverlay(t, H) {
   const x = tx(t);
   ctx.save();
-  ctx.strokeStyle = 'rgba(44,79,131,.42)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-  ctx.beginPath(); ctx.moveTo(x, HEADER_H - 2); ctx.lineTo(x, H - PAD_BOT); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = dataColor + '12'; ctx.fillRect(x - 5, 0, 10, H);
+  ctx.strokeStyle = dataColor + 'bb'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - PAD_BOT); ctx.stroke(); ctx.setLineDash([]);
   ctx.restore();
   drawInFlightPackets(t);
   drawAnimatedEventPacket();
 }
 
 function drawInFlightPackets(t) {
-  const snap = session.snapshot;
   const drawPacket = (x, y, color, label, lost = false) => {
     ctx.save();
     if (lost) {
@@ -519,63 +786,58 @@ function drawInFlightPackets(t) {
     } else {
       ctx.shadowColor = `${color}70`; ctx.shadowBlur = 8;
       ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x - 18, y - 6, 36, 12, 3); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '600 7px Consolas,monospace'; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 2.5);
+      ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = `600 9px ${fontFamily}`; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 3);
     }
     ctx.restore();
   };
 
-  for (const ev of snap.drawEvents) {
-    if (ev.kind === 'send') {
-      if (activeAnimationEvents.some(active => active.kind === 'loss' && active.seq === ev.seq)) continue;
-      const pkt = session.getPacket(ev.seq);
-      const start = ev.t, end = pkt?.arrivalTime ?? start + PROP;
-      if (end <= start) continue;
-      const lossTime = start + (end - start) * 0.55;
-      if (ev.dropped) {
-        const pendingDropAnimation = _dropAnimationPending('loss', ev.seq);
-        if (pendingDropAnimation && t >= start) {
-          const progress = Math.max(0, Math.min(1, (t - start) / Math.max(1, lossTime - start)));
-          drawPacket(tx(start + (lossTime - start) * progress), rowY(ev.seq) + ROW_H * 0.22, '#3474c8', `SEQ ${ev.seq}`);
-        } else if (!pendingDropAnimation && t >= lossTime - 8 && t < lossTime + 24) {
-          drawPacket(tx(lossTime), rowY(ev.seq) + ROW_H * 0.22, '#c84f4f', '', true);
-        }
-      } else if (t >= start && t < end) {
-        const progress = (t - start) / (end - start);
-        drawPacket(tx(start + (end - start) * progress), rowY(ev.seq) + ROW_H * 0.22, '#3474c8', `SEQ ${ev.seq}`);
-      }
-    } else if (ev.kind === 'retx') {
-      if (activeAnimationEvents.some(active => active.kind === 'retx-loss' && active.seq === ev.seq
-        && active.attempt === ev.attempt)) continue;
-      const start = ev.tSend, end = ev.tArrive;
-      const lossTime = start + (end - start) * 0.55;
-      const pendingDropAnimation = ev.dropped && _dropAnimationPending('retx-loss', ev.seq, ev.attempt);
-      if (end > start && !ev.dropped && t >= start && t < end) {
-        const progress = (t - start) / (end - start);
-        drawPacket(tx(start + (end - start) * progress), rowY(ev.seq) + ROW_H * 0.48, '#7855b8', `RTX ${ev.seq}`);
-      } else if (end > start && pendingDropAnimation && t >= start) {
-        const progress = Math.max(0, Math.min(1, (t - start) / Math.max(1, lossTime - start)));
-        drawPacket(tx(start + (lossTime - start) * progress), rowY(ev.seq) + ROW_H * 0.48, '#7855b8', `RTX ${ev.seq}`);
-      } else if (ev.dropped && !pendingDropAnimation && t >= lossTime - 8 && t < lossTime + 24) {
-        drawPacket(tx(lossTime), rowY(ev.seq) + ROW_H * 0.48, '#c84f4f', '', true);
-      }
-    } else if (ev.kind === 'ack') {
-      if (activeAnimationEvents.some(active => active.kind === 'ack-loss' && active.seq === ev.seq
-        && active.attempt === ev.attempt)) continue;
-      const start = ev.tSend, end = ev.tArrive;
-      const lossTime = start + (end - start) * 0.55;
-      const y = rowY(ev.seq) + ROW_H * (0.74 + Math.min(ev.dupN ? 1 : 0, 1) * 0.07);
-      const pendingDropAnimation = ev.dropped && _dropAnimationPending('ack-loss', ev.seq, ev.attempt);
-      if (end > start && !ev.dropped && t >= start && t < end) {
-        const progress = (t - start) / (end - start);
-        drawPacket(tx(start + (end - start) * progress), y, ev.isDup ? '#c68b24' : '#19865f', `ACK ${ev.ackNum}`);
-      } else if (end > start && pendingDropAnimation && t >= start) {
-        const progress = Math.max(0, Math.min(1, (t - start) / Math.max(1, lossTime - start)));
-        drawPacket(tx(start + (lossTime - start) * progress), y, ev.isDup ? '#c68b24' : '#19865f', `ACK ${ev.ackNum}`);
-      } else if (ev.dropped && !pendingDropAnimation && t >= lossTime - 8 && t < lossTime + 24) {
-        drawPacket(tx(lossTime), y, '#c84f4f', '', true);
+  // 同一次傳送的資料和 ACK 首尾相接，選取時間 t 時只有其中一段在路上。
+  for (const {pkt, ack} of transmissions.values()) {
+    if (t < pkt.sendTime) continue;
+    const returning = ack && t >= ack.tSend;
+    const end = returning ? ack.tArrive : pkt.arrivalTime;
+    const dropped = returning ? ack.dropped : pkt.dropped;
+    if (dropped) {
+      const kind = returning ? 'ack-loss' : pkt.isRetx ? 'retx-loss' : 'loss';
+      if (activeAnimationEvents.some(ev => ev.kind === kind && ev.seq === pkt.seq && ev.attempt === pkt.attempt)) continue;
+      const lossTime = lossPoint(returning ? ack.tSend : pkt.sendTime, end);
+      if (t >= lossTime) {
+        if (t < lossTime + 24) drawPacket(tx(lossTime), trackY(pkt), '#c84f4f', '', true);
+        continue;
       }
     }
+    if (t >= end) continue;
+    const y = trackY(pkt);
+    if (returning) drawPacket(tx(t), y, ack.isDup ? '#c68b24' : ackColor, `ACK ${ack.ackNum}`);
+    else if (pkt.isRetx) drawPacket(tx(t), y, retxColor, `RTX #${pkt.attempt}`);
+    else drawPacket(tx(t), y, dataColor, `SEQ ${pkt.seq}`);
   }
+}
+
+// 特效隨時序圖捲動，不改變模擬時間，也不需要在單步結束後持續重畫整張圖。
+function clearArrivalWaves() {
+  sheet.querySelectorAll('.arrival-wave').forEach(wave => wave.remove());
+}
+
+function pulseArrival({ev, time}) {
+  if (reducedMotion.matches || (ev.kind !== 'arrive' && ev.kind !== 'ack')) return;
+  const x = LABEL_W + time * TIME_SCALE;
+  const received = ev.kind === 'arrive';
+  const radius = received ? 22 : 9;
+  if (x - viewLeft < LABEL_COL + radius || x - viewLeft > CANVAS_W - radius) return;
+  const wave = document.createElement('i');
+  // 資料抵達時 ACK 標籤已經在同一個位置，讓波紋沿標籤外緣展開。
+  wave.className = received ? 'arrival-wave received' : 'arrival-wave';
+  wave.setAttribute('aria-hidden', 'true');
+  wave.style.left = x + 'px';
+  wave.style.top = (AXIS_H + trackY(ev)) + 'px';
+  wave.style.color = received ? (ev.attempt ? retxColor : dataColor) : (ev.isDup ? dupColor : ackColor);
+  sheet.append(wave);
+  const motion = wave.animate([
+    { transform: received ? 'scale(.88)' : 'scale(.4)', opacity: .95 },
+    { transform: 'scale(1)', opacity: 0 },
+  ], {duration: 360, easing: 'ease-out'});
+  motion.onfinish = motion.oncancel = () => wave.remove();
 }
 
 function drawAnimatedEventPacket() {
@@ -583,33 +845,31 @@ function drawAnimatedEventPacket() {
     if (['loss', 'ack-loss', 'retx-loss'].includes(ev.kind)) {
       drawLossBurst(ev, activeAnimationProgress, activeAnimationStartTime, playbackTime);
     } else if (ev.kind === 'timeout') {
-      const cx = tx(ev.t), cy = rowY(ev.seq) + ROW_H * 0.49;
+      const cx = tx(ev.t), cy = trackY(ev);
       ctx.save(); ctx.strokeStyle = '#e0a24d'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - activeAnimationProgress)); ctx.stroke();
-      ctx.fillStyle = '#c84f4f'; ctx.font = '700 7px Consolas,monospace'; ctx.textAlign = 'center'; ctx.fillText('', cx, cy + 2.5); ctx.restore();
+      ctx.restore();
     }
   }
 }
 
 function drawLossBurst(ev, progress, animationStartTime, playheadTime) {
-  let lossTime, sendTime, y, packetColor, label;
+  const y = trackY(ev);
+  let lossTime, sendTime, packetColor, label;
   if (ev.kind === 'loss') {
     const pkt = session.getPacket(ev.seq);
     sendTime = ev.t;
     const end = pkt?.arrivalTime ?? sendTime + PROP;
-    lossTime = sendTime + (end - sendTime) * 0.55;
-    y = rowY(ev.seq) + ROW_H * 0.22;
-    packetColor = '#3474c8'; label = `SEQ ${ev.seq}`;
+    lossTime = lossPoint(sendTime, end);
+    packetColor = dataColor; label = `SEQ ${ev.seq}`;
   } else if (ev.kind === 'retx-loss') {
     sendTime = ev.tSend;
-    lossTime = sendTime + (ev.tArrive - sendTime) * 0.55;
-    y = rowY(ev.seq) + ROW_H * 0.48;
-    packetColor = '#7855b8'; label = `RTX ${ev.seq}`;
+    lossTime = lossPoint(sendTime, ev.tArrive);
+    packetColor = retxColor; label = `RTX #${ev.attempt}`;
   } else {
     sendTime = ev.tSend;
-    lossTime = sendTime + (ev.tArrive - sendTime) * 0.55;
-    y = rowY(ev.seq) + ROW_H * (0.74 + Math.min(ev.dupN ? 1 : 0, 1) * 0.07);
-    packetColor = ev.isDup ? '#c68b24' : '#19865f'; label = `ACK ${ev.ackNum}`;
+    lossTime = lossPoint(sendTime, ev.tArrive);
+    packetColor = ev.isDup ? '#c68b24' : ackColor; label = `ACK ${ev.ackNum}`;
   }
 
   const startTime = Math.max(sendTime, Math.min(lossTime, animationStartTime));
@@ -625,7 +885,7 @@ function drawLossBurst(ev, progress, animationStartTime, playheadTime) {
     ctx.shadowColor = '#db4f4f'; ctx.shadowBlur = 12;
     ctx.fillStyle = packetColor;
     ctx.beginPath(); ctx.roundRect(packetX - 18 * scale, y - 6 * scale, 36 * scale, 12 * scale, 3); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '600 7px Consolas,monospace'; ctx.textAlign = 'center';
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = `600 9px ${fontFamily}`; ctx.textAlign = 'center';
     ctx.fillText(label, packetX, y + 2.5 * scale);
   }
 
@@ -651,82 +911,213 @@ function drawLossBurst(ev, progress, animationStartTime, playheadTime) {
   ctx.restore();
 }
 
-function _rightArrow(x, y, color) {
-  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(x - 4, y - 3); ctx.lineTo(x, y); ctx.lineTo(x - 4, y + 3); ctx.stroke();
+function drawDataArrow(ev) {
+  const {pkt, index} = transmissions.get(transmissionKey(ev));
+  const {seq, attempt, arrivalTime, isRetx} = pkt;
+  const x1 = tx(pkt.sendTime), x2 = tx(arrivalTime), y = trackY(ev);
+  const kind = isRetx ? 'retx' : 'arrow-body';
+  if (pkt.dropped) {
+    drawDrop(x1, x2, y, {seq, attempt, kind});
+    return;
+  }
+  const color = isRetx ? retxColor : dataColor;
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = 1.8;
+  if (isRetx) ctx.setLineDash([6, 2]);
+  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x1, y, 2.3, 0, Math.PI * 2); ctx.fill();
+  // 箭頭指向抵達豎線，空心圓留給回程 ACK。短線保留可拖曳的豎線。
+  if (x2 - x1 >= 12) {
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x2 - 7, y - 3); ctx.lineTo(x2 - 2.8, y); ctx.lineTo(x2 - 7, y + 3);
+    ctx.stroke();
+  }
+  ctx.fillRect(x2 - 1, y - 4.5, 2, 9);
+  if (isRetx && !tracks[index].extra && x2 - x1 > 30) {
+    ctx.fillStyle = '#68458f'; ctx.font = `bold 9px ${fontFamily}`; ctx.textAlign = 'center';
+    ctx.fillText('RTX', (x1 + x2) / 2, y - 2);
+  }
   ctx.restore();
+  hitTargets.push({ seq, attempt, arrivalTime, kind: isRetx ? 'retx-tip' : 'send-tip', tipX: x2, tipY: y, r: 8 });
+  hitTargets.push({ seq, attempt, kind, x1, x2, lineY: y, r: 8 });
 }
 
-function drawSendArrow(ev) {
-  const pkt = session.getPacket(ev.seq);
-  const x1 = tx(ev.t);
-  const y = rowY(ev.seq) + ROW_H * 0.22;
-  if (ev.dropped || pkt?.dropped) {
-    const x2 = tx(pkt?.arrivalTime ?? ev.t + PROP);
-    const xMark = x1 + (x2 - x1) * 0.55;
-    ctx.save(); ctx.strokeStyle = '#d85c5c'; ctx.lineWidth = 1.8; ctx.setLineDash([3, 2]);
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(xMark - 4, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.moveTo(xMark - 3, y - 3); ctx.lineTo(xMark + 3, y + 3); ctx.moveTo(xMark + 3, y - 3); ctx.lineTo(xMark - 3, y + 3); ctx.stroke(); ctx.restore();
-    hitTargets.push({ seq: ev.seq, kind: 'arrow-body', tipX: xMark, tipY: y, r: 12 });
-    return;
+function drawDrop(x1, x2, y, target) {
+  const x = lossPoint(x1, x2);
+  ctx.save(); ctx.strokeStyle = '#de4752'; ctx.lineWidth = 1.8;
+  const start = target.kind === 'ack' ? x1 + 1 : x1;
+  if (target.kind !== 'ack') ctx.setLineDash([3, 2]);
+  if (x > start + 4) {
+    ctx.beginPath(); ctx.moveTo(start, y); ctx.lineTo(x - 4, y); ctx.stroke();
   }
-  const x2 = tx(pkt?.arrivalTime ?? (ev.t + PROP));
-  ctx.save(); ctx.strokeStyle = '#3474c8'; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2 - 4, y); ctx.stroke();
-  _rightArrow(x2, y, '#3474c8');
-  ctx.fillStyle = '#3474c8'; ctx.beginPath(); ctx.arc(x1, y, 2.3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3474c8'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(x2, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-  hitTargets.push({ seq: ev.seq, kind: 'send-tip', tipX: x2, tipY: y, r: 8 });
-  hitTargets.push({ seq: ev.seq, kind: 'arrow-body', x1, x2, lineY: y, tipX: (x1 + x2) / 2, tipY: y, r: 8 });
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 3, y + 3);
+  ctx.moveTo(x - 3, y + 3); ctx.lineTo(x + 3, y - 3); ctx.stroke(); ctx.restore();
+  hitTargets.push({ ...target, tipX: x, tipY: y, r: 9 });
 }
 
-function drawRetxArrow(ev) {
-  const x1 = tx(ev.tSend), x2 = tx(ev.tArrive), y = rowY(ev.seq) + ROW_H * 0.48;
+function drawAckArrow(ev) {
+  const {seq, attempt} = ev;
+  const x1 = tx(ev.tSend), x2 = tx(ev.tArrive), y = trackY(ev);
   if (ev.dropped) {
-    const xm = x1 + (x2 - x1) * 0.55;
-    ctx.save(); ctx.strokeStyle = '#d85c5c'; ctx.lineWidth = 1.7; ctx.setLineDash([3, 2]);
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(xm - 4, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.moveTo(xm - 3, y - 3); ctx.lineTo(xm + 3, y + 3); ctx.moveTo(xm + 3, y - 3); ctx.lineTo(xm - 3, y + 3); ctx.stroke(); ctx.restore();
-    hitTargets.push({ seq: ev.seq, attempt: ev.attempt, kind: 'retx', tipX: xm, tipY: y, r: 9 });
+    drawDrop(x1, x2, y, {seq, attempt, kind: 'ack'});
     return;
   }
-  ctx.save(); ctx.strokeStyle = '#8561b5'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 2]);
-  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2 - 4, y); ctx.stroke(); ctx.setLineDash([]);
-  _rightArrow(x2, y, '#8561b5');
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#8561b5'; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(x2, y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#68458f'; ctx.font = '8px Segoe UI,sans-serif'; ctx.textAlign = 'center';
-  if (ROW_H >= 18 && x2 - x1 > 42) ctx.fillText('重傳', (x1 + x2) / 2, y - 2);
-  hitTargets.push({ seq: ev.seq, attempt: ev.attempt, retxArrivalTime: ev.tArrive, kind: 'retx-tip', tipX: x2, tipY: y, r: 7 });
-  hitTargets.push({ seq: ev.seq, attempt: ev.attempt, kind: 'retx', x1, x2, lineY: y, tipX: (x1 + x2) / 2, tipY: y, r: 8 });
+  ctx.save(); ctx.strokeStyle = ev.isDup ? dupColor : ackColor; ctx.lineWidth = 1.8;
+  if (x2 - x1 > 4) {
+    ctx.beginPath(); ctx.moveTo(x1 + 1, y); ctx.lineTo(x2 - 3.2, y); ctx.stroke();
+  }
+  ctx.fillStyle = '#fff'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(x2, y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (ev.isDup && x2 - x1 > 38) {
+    ctx.fillStyle = '#85570c'; ctx.font = `bold 9px ${fontFamily}`; ctx.textAlign = 'center';
+    ctx.fillText('DUP ACK', (x1 + x2) / 2, y - 2);
+  }
+  ctx.restore();
+  hitTargets.push({ seq, attempt, arrivalTime: ev.tArrive, kind: 'ack-tip', tipX: x2, tipY: y, r: 7 });
+  hitTargets.push({ seq, attempt, kind: 'ack', x1, x2, lineY: y, r: 8 });
 }
 
-function drawAckArrow(ev, seq, ackIndex) {
-  const x1 = tx(ev.tSend), x2 = tx(ev.tArrive), y = rowY(seq) + ROW_H * (0.74 + Math.min(ackIndex, 1) * 0.07);
-  const color = ev.dropped ? '#d85c5c' : (ev.isDup ? '#d79b35' : '#20a879');
-  if (ev.dropped) {
-    const xm = x1 + (x2 - x1) * 0.55;
-    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]);
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(xm - 4, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.moveTo(xm - 3, y - 3); ctx.lineTo(xm + 3, y + 3); ctx.moveTo(xm + 3, y - 3); ctx.lineTo(xm - 3, y + 3); ctx.stroke(); ctx.restore();
-    hitTargets.push({ seq, attempt: ev.attempt, ackNum: ev.ackNum, isDup: ev.isDup,
-      tSend: ev.tSend, tArrive: ev.tArrive, dropped: true, kind: 'ack', tipX: xm, tipY: y, r: 9 });
-    return;
+// ─────────────────────────────────────────────────────────
+//  觸控點按與滑鼠操作
+// ─────────────────────────────────────────────────────────
+function bindCanvasInput(seekTime) {
+  const editor = $('packet-editor');
+  const openEditor = bindPacketEditor(editor);
+  let touch = null;
+
+  seqScroll.addEventListener('scroll', () => {
+    if (!drag && !editor.matches(':popover-open')) {
+      _hideTooltip();
+      canvas.style.cursor = '';
+      tracePacket(null);
+    }
+    if (viewLeft !== seqScroll.scrollLeft) drawDiagram(session.snapshot);
+  }, {passive: true});
+
+  // 不攔截手勢。瀏覽器接手捲動或縮放時會觸發 pointercancel。
+  canvas.addEventListener('pointerdown', e => {
+    touch = e.pointerType !== 'mouse' && e.isPrimary ? {clientX: e.clientX, clientY: e.clientY} : null;
+    if (e.pointerType === 'mouse') onMouseDown(e);
+  });
+  canvas.addEventListener('pointercancel', () => { touch = null; });
+  // 等待瀏覽器確認為點按，避免 pointerup 的預設行為立刻關閉浮窗。
+  canvas.addEventListener('click', () => {
+    if (!touch) return;
+    const {x, y} = _cvPos(touch);
+    const {clientY} = touch;
+    touch = null;
+    _hideTooltip();
+    if (x < LABEL_COL) {
+      // 短線段也可以從左側固定的封包編號開啟。
+      const row = Math.floor(y / ROW_H);
+      const entry = [...transmissions.values()].find(item => item.index === row);
+      if (!entry) return;
+      const {seq, attempt, sendTime} = entry.pkt;
+      seekTime(sendTime);
+      openEditor({seq, attempt, kind: attempt ? 'retx' : 'arrow-body'}, clientY);
+      return;
+    }
+    const hit = _findHit(x, y, 4);
+    seekTime(xt(x));
+    if (hit) openEditor(hit, clientY);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') onMouseMoveCanvas(e);
+  });
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse') onMouseLeaveCanvas();
+  });
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (!touch && e.pointerType !== 'touch') onContextMenu(e);
+  });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') onMouseMoveWindow(e);
+  });
+  window.addEventListener('pointerup', onMouseUp);
+  window.addEventListener('pointercancel', onMouseUp);
+}
+
+function bindPacketEditor(editor) {
+  const data = $('packet-data');
+  const ack = $('packet-ack');
+  const drop = $('packet-drop');
+  const delay = $('delay-ms');
+  const range = $('delay-range');
+  const less = $('delay-less');
+  const more = $('delay-more');
+  let selected = null;
+
+  // 編輯後模擬器會重算封包與 ACK，永遠用序號及重傳次數查詢最新結果。
+  function refresh() {
+    const info = selected && packetInfo(selected);
+    if (!info) {
+      editor.hidePopover();
+      return;
+    }
+    const {isAck, isDup, dataLabel, ackLabel, start, end, dropped, timing} = info;
+    const leg = isAck ? 'ACK' : selected.attempt ? 'RTX' : 'DATA';
+    editor.dataset.leg = isAck && isDup ? 'DUP' : leg;
+    $('packet-title').textContent = `P${selected.seq}`;
+    $('packet-timing').textContent = timing;
+    data.textContent = dataLabel;
+    ack.textContent = ackLabel || 'ACK';
+    ack.disabled = !ackLabel;
+    data.setAttribute('aria-pressed', !isAck);
+    ack.setAttribute('aria-pressed', isAck);
+    drop.textContent = (dropped ? '恢復 ' : '丟棄 ') + leg;
+    drop.classList.toggle('restore', dropped);
+    const ms = Math.max(1, Math.round(end - start));
+    delay.value = ms;
+    range.max = Math.max(Number(range.max), Math.ceil(ms / RTT) * RTT);
+    range.value = ms;
+    fillTrack(range);
+    less.disabled = dropped || ms <= 1;
+    more.disabled = delay.disabled = range.disabled = dropped;
   }
-  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.35; ctx.setLineDash(ev.isDup ? [2, 2] : []);
-  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2 - 4, y); ctx.stroke(); ctx.setLineDash([]);
-  _rightArrow(x2, y, color); ctx.restore();
-  ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = color; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(x2, y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-  hitTargets.push({ seq, attempt: ev.attempt, ackNum: ev.ackNum, isDup: ev.isDup, dupN: ev.dupN,
-    ackSendTime: ev.tSend, ackArrivalTime: ev.tArrive, kind: 'ack-tip', tipX: x2, tipY: y, r: 7 });
-  hitTargets.push({ seq, attempt: ev.attempt, ackNum: ev.ackNum, isDup: ev.isDup, dupN: ev.dupN,
-    tSend: ev.tSend, tArrive: ev.tArrive, kind: 'ack', x1, x2, lineY: y, tipX: (x1 + x2) / 2, tipY: y, r: 8 });
-  if (ROW_H >= 18 && x2 - x1 > 56) {
-    ctx.fillStyle = ev.isDup ? '#85570c' : '#126b4b'; ctx.font = '8px Segoe UI,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(ev.isDup ? `ACK ${ev.ackNum} · 重複` : `ACK ${ev.ackNum}`, (x1 + x2) / 2, y - 2);
+
+  function setDelay(ms) {
+    const info = selected && packetInfo(selected);
+    if (info && !info.dropped && Number.isSafeInteger(ms) && ms >= 1) {
+      setPacketArrival(selected, info.start + ms);
+    }
+    refresh();
   }
+
+  function select({seq, attempt, kind}) {
+    selected = {seq, attempt, kind};
+    range.max = 5 * RTT;
+    refresh();
+  }
+  data.addEventListener('click', () => select({...selected, kind: selected.attempt ? 'retx' : 'arrow-body'}));
+  ack.addEventListener('click', () => select({...selected, kind: 'ack'}));
+  range.addEventListener('input', () => setDelay(range.valueAsNumber));
+  delay.addEventListener('change', () => setDelay(delay.valueAsNumber));
+  delay.addEventListener('keydown', e => { if (e.key === 'Enter') delay.blur(); });
+  less.addEventListener('click', () => setDelay(delay.valueAsNumber - 1));
+  more.addEventListener('click', () => setDelay(delay.valueAsNumber + 1));
+  drop.addEventListener('click', () => {
+    togglePacketDrop(selected);
+    refresh();
+  });
+  editor.addEventListener('toggle', () => {
+    if (!editor.matches(':popover-open')) {
+      selected = null;
+      tracePacket(null);
+    }
+  });
+
+  return (hit, y) => {
+    select(hit);
+    tracePacket(hit.seq);
+    editor.showPopover();
+    editor.classList.toggle('at-top', y > window.innerHeight / 2 && y > window.innerHeight - editor.offsetHeight - 30);
+  };
 }
 
 // ─────────────────────────────────────────────────────────
@@ -736,10 +1127,10 @@ function onMouseDown(e) {
   if (e.button !== 0) return;
   e.preventDefault();
   const pos = _cvPos(e);
-  let hit = _findHit(pos.x, pos.y);
-  const isDraggableEndpoint = hit && ['send-tip', 'ack-tip', 'retx-tip'].includes(hit.kind);
+  if (pos.x < LABEL_COL) return;
+  const hit = _findHit(pos.x, pos.y);
   stopEventPlayback();
-  if (!isDraggableEndpoint) {
+  if (!hit?.kind.endsWith('-tip')) {
     hoverTime = xt(pos.x);
     playbackTime = hoverTime;
     lastCompletedEventCursor = null;
@@ -747,109 +1138,125 @@ function onMouseDown(e) {
     revealTimelineTime(hoverTime);
     drawDiagram(session.snapshot);
     renderTimeViews(session.snapshot, hoverTime);
-    _showTimeTooltip(e.clientX, e.clientY, hoverTime, true);
-  }
-  hit = isDraggableEndpoint ? _findHit(pos.x, pos.y) : null;
-  if (!hit || !['send-tip', 'ack-tip', 'retx-tip'].includes(hit.kind)) return;
-  if (hit.kind === 'ack-tip') {
-    drag = { type: 'ack', seq: hit.seq, attempt: hit.attempt, startMouseX: e.clientX, startArrivalTime: hit.ackArrivalTime, timeScale: TIME_SCALE };
-    _showTooltip(e.clientX, e.clientY, hit);
+    _showTimeTooltip(e.clientX, e.clientY, hoverTime);
     return;
   }
-  if (hit.kind === 'retx-tip') {
-    drag = { type: 'retx', seq: hit.seq, attempt: hit.attempt, startMouseX: e.clientX, startArrivalTime: hit.retxArrivalTime, timeScale: TIME_SCALE };
-    _showTooltip(e.clientX, e.clientY, hit);
-    return;
-  }
-  const pkt = session.getPacket(hit.seq);
-  if (!pkt) return;
-  drag = { type: 'data', seq: hit.seq, startMouseX: e.clientX, startArrivalTime: pkt.arrivalTime, timeScale: TIME_SCALE };
+  drag = {
+    seq: hit.seq, attempt: hit.attempt ?? 0, kind: hit.kind,
+    startMouseX: e.clientX + seqScroll.scrollLeft, startArrivalTime: hit.arrivalTime, timeScale: TIME_SCALE,
+  };
   _showTooltip(e.clientX, e.clientY, hit);
 }
 
-// 滑鼠在 Canvas 上移動：更新 hoverTime 並重繪
+// 游標只連動同一個序號，不移動播放時間。
+function tracePacket(seq) {
+  if (tracedSeq === seq) return;
+  tracedSeq = seq;
+  for (const list of [wndSenderList, wndRecvList]) {
+    list.querySelector('.is-traced')?.classList.remove('is-traced');
+    if (seq) list.querySelector(`[data-seq="${seq}"]`)?.classList.add('is-traced');
+  }
+  drawDiagram(session.snapshot);
+}
+
 function onMouseMoveCanvas(e) {
   const pos = _cvPos(e);
 
   if (!drag) {
+    if (pos.x < LABEL_COL) {
+      _hideTooltip();
+      canvas.style.cursor = 'default';
+      tracePacket(tracks[Math.floor(pos.y / ROW_H)]?.seq ?? null);
+      return;
+    }
     const hit = _findHit(pos.x, pos.y);
     if (hit) {
       _showTooltip(e.clientX, e.clientY, hit);
-      canvas.style.cursor = ['send-tip', 'ack-tip', 'retx-tip'].includes(hit.kind) ? 'ew-resize' : 'pointer';
+      canvas.style.cursor = hit.kind.endsWith('-tip') ? 'ew-resize' : 'pointer';
     } else {
-      _showTimeTooltip(e.clientX, e.clientY, xt(pos.x), false);
+      _showTimeTooltip(e.clientX, e.clientY, xt(pos.x));
       canvas.style.cursor = '';
     }
-    drawDiagram(session.snapshot);   // 時間戳只由點擊或拉桿選取
+    tracePacket(hit?.seq ?? tracks[Math.floor(pos.y / ROW_H)]?.seq ?? null);
   }
 }
 
 function onMouseLeaveCanvas() {
   if (!drag) {
+    tracePacket(null);
     _hideTooltip();
   }
 }
 
-// 全域 mousemove：拖曳中更新
+// 滑鼠與觸控共用同一組傳輸更新，重傳須保留 attempt。
+function setPacketArrival({seq, attempt, kind}, time) {
+  if (kind.startsWith('ack')) session.setAckArrival(seq, attempt, time);
+  else if (attempt) session.setRetxArrival(seq, attempt, time);
+  else session.setArrival(seq, time);
+  renderAll();
+}
+
 function onMouseMoveWindow(e) {
   if (!drag) return;
-  const dtUnits    = (e.clientX - drag.startMouseX) / drag.timeScale;
-  const newArrival = drag.startArrivalTime + dtUnits;
-  if (drag.type === 'ack') session.setAckArrival(drag.seq, drag.attempt, newArrival);
-  else if (drag.type === 'retx') session.setRetxArrival(drag.seq, drag.attempt, newArrival);
-  else session.setArrival(drag.seq, newArrival);
-  renderAll();
-  const dragEvent = drag.type === 'ack'
-    ? session.snapshot.drawEvents.find(ev => ev.kind === 'ack' && ev.seq === drag.seq && (ev.attempt || 0) === drag.attempt)
-    : drag.type === 'retx'
-      ? session.snapshot.drawEvents.find(ev => ev.kind === 'retx' && ev.seq === drag.seq && ev.attempt === drag.attempt)
-      : null;
-  if (drag.type === 'data') {
-    _showTooltip(e.clientX, e.clientY, { seq: drag.seq, kind: 'send-tip' });
-  } else if (dragEvent && drag.type === 'ack') {
-    _showTooltip(e.clientX, e.clientY, { ...dragEvent, kind: 'ack-tip', ackNum: dragEvent.ackNum, ackArrivalTime: dragEvent.tArrive });
-  } else if (dragEvent) {
-    _showTooltip(e.clientX, e.clientY, { ...dragEvent, kind: 'retx-tip', retxArrivalTime: dragEvent.tArrive });
-  }
+  const dtUnits    = (e.clientX + seqScroll.scrollLeft - drag.startMouseX) / drag.timeScale;
+  setPacketArrival(drag, drag.startArrivalTime + dtUnits);
+  _showTooltip(e.clientX, e.clientY, drag);
 }
 
 function onMouseUp() {
   if (!drag) return;
   drag = null;
+  _hideTooltip();
   canvas.style.cursor = '';
 }
 
 function onContextMenu(e) {
-  e.preventDefault();
   const pos = _cvPos(e);
   const hit = _findHit(pos.x, pos.y, 4);
   if (!hit) return;
-  if (hit.kind === 'send-tip' || hit.kind === 'arrow-body') {
-    session.toggleDrop(hit.seq);
-    renderAll();
-    const pkt = session.getPacket(hit.seq);
-    showToast(pkt?.dropped
-      ? `P${hit.seq} 已丟棄（右鍵再次點擊可恢復）`
-      : `P${hit.seq} 恢復正常傳送`);
-  } else if (hit.kind === 'ack' || hit.kind === 'ack-tip') {
-    const dropped = session.toggleAckDrop(hit.seq, hit.attempt);
-    renderAll(); showToast(dropped ? `P${hit.seq} 的 ACK 已丟棄` : `P${hit.seq} 的 ACK 已恢復`);
-  } else if (hit.kind === 'retx' || hit.kind === 'retx-tip') {
-    const dropped = session.toggleRetxDrop(hit.seq, hit.attempt);
-    renderAll(); showToast(dropped ? `P${hit.seq} 第 ${hit.attempt} 次重傳已丟棄` : `P${hit.seq} 第 ${hit.attempt} 次重傳已恢復`);
+  stopEventPlayback();
+  _hideTooltip();
+  showToast(togglePacketDrop(hit));
+}
+
+function togglePacketDrop({seq, attempt, kind}) {
+  let message;
+  if (kind.startsWith('ack')) {
+    const dropped = session.toggleAckDrop(seq, attempt);
+    message = dropped ? `P${seq} 的 ACK 遺失 · 後續 ACK 仍可累積確認` : `P${seq} 的 ACK 已恢復`;
+  } else if (attempt) {
+    const dropped = session.toggleRetxDrop(seq, attempt);
+    message = `P${seq} 第 ${attempt} 次重傳已${dropped ? '丟棄' : '恢復'}`;
+  } else {
+    session.toggleDrop(seq);
+    message = session.getPacket(seq)?.dropped
+      ? `P${seq} 遺失 · 傳送端靠重複 ACK 或逾時察覺`
+      : `P${seq} 恢復正常傳送`;
   }
+  renderAll();
+  return message;
 }
 
 // ─────────────────────────────────────────────────────────
 //  命中偵測
 // ─────────────────────────────────────────────────────────
 function _findHit(mx, my, extra = 0) {
+  if (mx < LABEL_COL) return null;
+  const row = Math.floor(my / ROW_H);
+  // DATA 與 ACK 共用同一列，延遲很短時優先取最近的端點。
+  let nearest = null;
+  let distance = Infinity;
   for (const h of hitTargets) {
-    if (!['send-tip', 'ack-tip', 'retx-tip'].includes(h.kind)) continue;
-    if (_d(mx, my, h.tipX, h.tipY) < h.r + extra) return h;
+    if (!h.kind.endsWith('-tip') || Math.floor(h.tipY / ROW_H) !== row) continue;
+    const d = _d(mx, my, h.tipX, h.tipY);
+    if (d < h.r + extra && d < distance) {
+      nearest = h;
+      distance = d;
+    }
   }
+  if (nearest) return nearest;
   for (const h of hitTargets) {
-    if (['send-tip', 'ack-tip', 'retx-tip'].includes(h.kind)) continue;
+    if (h.kind.endsWith('-tip') || Math.floor((h.tipY ?? h.lineY) / ROW_H) !== row) continue;
     if (h.x1 !== undefined && h.x2 !== undefined) {
       if (mx >= Math.min(h.x1, h.x2) - extra && mx <= Math.max(h.x1, h.x2) + extra && Math.abs(my - h.lineY) <= h.r + extra) return h;
       continue;
@@ -868,12 +1275,11 @@ function _cvPos(e) {
 // ─────────────────────────────────────────────────────────
 //  TCP 變數面板
 // ─────────────────────────────────────────────────────────
-function renderVars(snap, t = null) {
-  const fs = t === null || t === undefined ? snap.finalState : session.queryAt(t);
-  _animVal(dispCwnd,     fs.cwnd);
-  _animVal(dispSsthresh, fs.ssthresh);
-  dispNextAck.textContent = fs.nextExpAck;
-  dispDupAck.textContent  = fs.dupAckCount + ' / 3';
+function renderVars(fs) {
+  updateMetric(dispCwnd, fs.cwnd);
+  updateMetric(dispSsthresh, fs.ssthresh);
+  updateMetric(dispNextAck, fs.nextExpAck);
+  updateMetric(dispDupAck, fs.dupAckCount);
 
   const phases = {
     'Slow Start':           ['slow-start',    'Slow Start'],
@@ -881,17 +1287,23 @@ function renderVars(snap, t = null) {
     'Fast Recovery':        ['fast-recovery',  'Fast Recovery'],
   };
   const [cls, label] = phases[fs.tcpPhase] ?? ['slow-start', fs.tcpPhase];
-  dispState.textContent = label;
-  dispState.className   = 'state-badge ' + cls;
+  if (label !== dispState.textContent) {
+    dispState.className = 'state-badge ' + cls;
+    updateMetric(dispState, label);
+  }
 }
 
-function _animVal(el, val) {
-  const prev = el.textContent;
-  el.textContent = val;
-  if (String(prev) !== String(val)) {
-    el.classList.add('changed');
-    setTimeout(() => el.classList.remove('changed'), 600);
-  }
+function updateMetric(el, value) {
+  const previous = el.textContent;
+  if (String(value) === previous) return;
+  el.textContent = value;
+  if (reducedMotion.matches || document.body.classList.contains('connection-intro')) return;
+  const offset = value < Number(previous) ? -5 : 5;
+  el.getAnimations().forEach(a => a.cancel());
+  el.animate([
+    { transform: `translateY(${offset}px)`, opacity: .45 },
+    { transform: 'translateY(0)', opacity: 1 },
+  ], {duration: 240, easing: 'cubic-bezier(.18,.8,.25,1)'});
 }
 
 // ─────────────────────────────────────────────────────────
@@ -940,6 +1352,15 @@ function renderEventLog(snap, t = null) {
   visibleLogCount = nextVisibleCount;
 }
 
+const logSymbols = {
+  normal: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  init: '<path d="M5 4v16M5 5h14l-4 5 4 5H5"/>',
+  timeout: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  loss: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m-6 0 6-6"/>',
+  dup: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>',
+  retx: '<path d="M3.5 11a8.5 8.5 0 1 1 1.8 6.2M3.5 4.5V11H10"/>',
+};
+
 function createLogRow(e) {
     let deltaHtml = '';
     if (e.delta) {
@@ -957,10 +1378,11 @@ function createLogRow(e) {
     const el = document.createElement('div');
     el.className = `log-entry log-${e.type}`;
     el.innerHTML = `
-      <span class="log-icon">${e.icon}</span>
+      <span class="event-time">${Math.round(e.time ?? 0)} ms</span>
+      <svg class="icon log-icon" viewBox="0 0 24 24" aria-hidden="true">${logSymbols[e.type] ?? logSymbols.retx}</svg>
       <div class="log-body">
-        <div class="log-summary">${e.summary}<span class="event-time">t=${Math.round(e.time ?? 0)}</span></div>
-        <div class="log-detail">${e.detail || ''}</div>
+        <span class="log-summary">${e.summary}</span>
+        <span class="log-detail">${e.detail || ''}</span>
         ${deltaHtml}
       </div>`;
     return el;
@@ -969,47 +1391,40 @@ function createLogRow(e) {
 // ─────────────────────────────────────────────────────────
 //  Tooltip
 // ─────────────────────────────────────────────────────────
-function _showTooltip(mx, my, hit) {
-  const pkt = session.getPacket(hit.seq);
-  if (!pkt) return;
-  if (hit.kind === 'ack-tip' || hit.kind === 'ack') {
-    const sendTime = hit.ackSendTime ?? hit.tSend;
-    const arrivalTime = hit.ackArrivalTime ?? hit.tArrive;
-    const ackKind = hit.isDup ? `重複 ACK${hit.dupN ? ` #${hit.dupN}` : ''}` : '累積 ACK';
-    tooltipEl.innerHTML = `<strong>${ackKind} ${hit.ackNum}</strong><br/>由 P${hit.seq}（第 ${hit.attempt || 0} 次傳送）觸發<br/>Receiver 發送 t=${Math.round(sendTime)} ms · Sender 收到 t=${Math.round(arrivalTime)} ms${hit.dropped ? '<br/><span style="color:#d85c5c">此 ACK 已丟棄</span>' : ''}<br/><span style="color:#3474c8">${hit.kind === 'ack-tip' ? '↔ 拖曳端點調整回傳時間' : 'ACK 編號依累積確認計算'}</span><br/><span style="color:#fca5a5">右鍵切換 ACK 丟棄</span>`;
-    tooltipEl.style.left = `${mx + 12}px`;
-    tooltipEl.style.top = `${my + 12}px`;
-    tooltipEl.classList.add('visible');
-    return;
-  }
-  if (hit.kind === 'retx-tip') {
-    tooltipEl.innerHTML = `<strong>P${hit.seq} 第 ${hit.attempt} 次重傳</strong><br/>抵達 Receiver 時間 = ${Math.round(hit.retxArrivalTime)}<br/><span style="color:#3474c8">↔ 拖曳端點調整抵達時間</span><br/><span style="color:#fca5a5">右鍵丟棄</span>`;
-    tooltipEl.style.left = `${mx + 12}px`;
-    tooltipEl.style.top = `${my + 12}px`;
-    tooltipEl.classList.add('visible');
-    return;
-  }
-  let html = `<strong>P${pkt.seq}</strong>`;
-  if (pkt.dropped) {
-    html += `<br/><span style="color:#fca5a5">已丟棄</span>`;
-    html += `<br/>右鍵再次點擊可恢復`;
-  } else {
-    html += `<br/>send t = ${Math.round(pkt.sendTime)}`;
-    html += `<br/>arrive t = ${Math.round(pkt.arrivalTime)}`;
-    if (hit.kind === 'send-tip')
-      html += `<br/><span style="color:#3474c8">↔ 拖曳改變抵達時間</span>`;
-    html += `<br/><span style="color:#fca5a5">右鍵丟棄</span>`;
-  }
-  tooltipEl.innerHTML = html;
-  tooltipEl.style.left = (mx + 14) + 'px';
-  tooltipEl.style.top  = (my - 10) + 'px';
-  tooltipEl.classList.add('visible');
+function packetInfo(hit) {
+  const entry = transmissions.get(transmissionKey(hit));
+  if (!entry) return null;
+  const {pkt, ack} = entry;
+  const isAck = hit.kind.startsWith('ack');
+  if (isAck && !ack) return null;
+  const dataLabel = pkt.attempt ? `RTX #${pkt.attempt}` : 'DATA';
+  const ackLabel = ack ? `${ack.isDup ? 'DUP ACK' : 'ACK'} ${ack.ackNum}` : null;
+  const start = isAck ? ack.tSend : pkt.sendTime;
+  const end = isAck ? ack.tArrive : pkt.arrivalTime;
+  const dropped = isAck ? ack.dropped : pkt.dropped;
+  const timing = dropped ? `${Math.round(start)} ms → LOSS` : `${Math.round(start)} → ${Math.round(end)} ms`;
+  const rtt = ack && !ack.dropped ? ` · RTT ${Math.round(ack.tArrive - pkt.sendTime)} ms` : '';
+  return {isAck, isDup: ack?.isDup, dataLabel, ackLabel, start, end, dropped, timing: timing + rtt};
 }
 
-function _showTimeTooltip(mx, my, time, selected) {
-  tooltipEl.innerHTML = `<strong>t = ${Math.round(time)} ms</strong><br/>${selected ? '已選取此時間' : '左鍵點擊以選取此時間'}`;
-  tooltipEl.style.left = `${mx + 12}px`;
-  tooltipEl.style.top = `${my + 12}px`;
+function _showTooltip(mx, my, hit) {
+  const info = packetInfo(hit);
+  if (!info) return _hideTooltip();
+  const label = info.isAck ? info.ackLabel : info.dataLabel;
+  tooltipEl.innerHTML = `<strong>P${hit.seq} · ${label}</strong><br>${info.timing}`;
+  positionTooltip(mx, my);
+}
+
+function _showTimeTooltip(mx, my, time) {
+  tooltipEl.textContent = formatTime(time);
+  positionTooltip(mx, my);
+}
+
+function positionTooltip(mx, my) {
+  const x = Math.min(mx + 14, window.innerWidth - tooltipEl.offsetWidth - 8);
+  const y = my + 12 + tooltipEl.offsetHeight > window.innerHeight - 8 ? my - tooltipEl.offsetHeight - 12 : my + 12;
+  tooltipEl.style.left = Math.max(8, x) + 'px';
+  tooltipEl.style.top = Math.max(8, y) + 'px';
   tooltipEl.classList.add('visible');
 }
 
@@ -1054,145 +1469,92 @@ const SENDER_CSS = {
   'dropped':     's-dropped-row',
   'not-sent':    's-notsent-row',
 };
-const SENDER_BLOCK = {
-  'acked':       's-acked',
-  'in-flight':   's-in-flight',
-  'retx-flight': 's-retx-flight',
-  'dropped':     's-dropped',
-  'not-sent':    's-not-sent',
-};
 const RECEIVER_CSS = {
   'acked':       'r-acked-row',
   'arrived-ooo': 'r-ooo-row',
   'not-arrived': '',
   'dropped':     'r-dropped-row',
 };
-const RECEIVER_BLOCK = {
-  'acked':       'r-acked',
-  'arrived-ooo': 'r-arrived-ooo',
-  'not-arrived': 'r-not-arrived',
-  'dropped':     'r-dropped',
-};
 
-function renderWindowPanels(t) {
-  if (t === null || t === undefined || t < 0) {
-    // 未 hover：顯示最終狀態
-    _renderPanelIdle();
-    return;
-  }
+function renderWindowPanels(t, state, animate) {
+  const label = t == null ? '最終狀態' : `${Math.max(0, Math.round(t))} ms`;
+  wndSenderTime.textContent = label;
+  wndRecvTime.textContent = label;
 
-  // 呼叫 session.queryAt（它委派給 TCPReno.queryAt，UI 層不計算）
-  const snap = session.queryAt(t);
-
-  // ── Sender 面板 ──────────────────────────────
-  wndSenderTime.textContent = `t = ${Math.round(t)}`;
-  wndSenderMeta.innerHTML =
-    `cwnd = <strong>${snap.cwnd}</strong> MSS　`
-    + `SND.UNA = <strong>P${snap.sndUna}</strong>　`
-    + `窗口上界 = <strong>P${snap.senderWndEnd}</strong>`;
-
-  const senderSignature = `${snap.cwnd}:${snap.sndUna}:${snap.senderWndEnd}|` + snap.senderPackets
-    .map(p => `${p.seq}:${p.senderState}:${p.inSendWindow}`).join('|');
+  const senderSignature = `${state.cwnd}:${state.sndUna}:${state.senderWndEnd}|` + state.senderPackets
+    .map(p => `${p.seq}:${p.senderState}`).join('|');
   if (senderSignature !== lastSenderRowsSignature) {
-  const senderScrollTop = wndSenderList.scrollTop;
-  wndSenderList.innerHTML = '';
-  // 先判斷是否有任何封包段
-  if (snap.senderPackets.length === 0) {
-    wndSenderList.innerHTML = '<div class="wnd-empty">此時尚無封包段</div>';
-  } else {
-    for (const p of snap.senderPackets) {
-      const inWnd = p.inSendWindow;
-      const isUna = p.seq === snap.sndUna;
-      const isWndEnd = p.seq === snap.senderWndEnd;
-
-      const row = document.createElement('div');
-      row.className = [
-        'wnd-row',
-        SENDER_CSS[p.senderState] ?? '',
-        inWnd ? 'in-window' : '',
-        isUna ? 'wnd-bracket-top' : '',
-        isWndEnd ? 'wnd-bracket-bottom' : '',
-      ].filter(Boolean).join(' ');
-      row.setAttribute('aria-label', `P${p.seq}，${SENDER_LABEL[p.senderState] ?? p.senderState}${inWnd ? '，位於目前傳送範圍' : ''}`);
-      row.title = `P${p.seq} · ${SENDER_LABEL[p.senderState] ?? p.senderState}${inWnd ? ' · 傳送範圍' : ''}`;
-
-      let tagHtml = '';
-      if (isUna)    tagHtml += `<span class="wnd-tag tag-una">SND.UNA</span>`;
-      if (isWndEnd) tagHtml += `<span class="wnd-tag tag-wnd">WND END</span>`;
-
-      row.innerHTML = `
-        <span class="wnd-seq">P${p.seq}</span>
-        <span class="wnd-block ${SENDER_BLOCK[p.senderState] ?? ''}" aria-hidden="true"></span>
-        <span class="wnd-label" aria-hidden="true">${SENDER_LABEL[p.senderState] ?? p.senderState}</span>
-        ${tagHtml}
-      `;
-      wndSenderList.appendChild(row);
-    }
-  }
-  wndSenderList.scrollTop = senderScrollTop;
-  lastSenderRowsSignature = senderSignature;
+    senderCwnd.textContent = `${state.cwnd} MSS`;
+    senderPending.textContent = `P${state.sndUna}`;
+    senderEnd.textContent = `P${state.senderWndEnd}`;
+    renderCells(wndSenderList, state.senderPackets, true, state, animate);
+    lastSenderRowsSignature = senderSignature;
   }
 
-  // ── Receiver 面板 ────────────────────────────
-  wndRecvTime.textContent = `t = ${Math.round(t)}`;
-  wndRecvMeta.innerHTML =
-    `下一個期望 seq = <strong>P${snap.receiverNextExpAck ?? snap.sndUna}</strong>　`
-    + `已確認至 = <strong>P${(snap.receiverCumAck ?? snap.cumAck) || '—'}</strong>　`
-    + `rwnd = <strong>${snap.rwnd === Infinity ? '無上限' : (snap.rwnd ?? session.getRwnd()) + ' MSS'}</strong>`;
-
-  const receiverSignature = `${snap.receiverNextExpAck}:${snap.receiverCumAck ?? snap.cumAck}|` + snap.receiverPackets
+  const receiverSignature = `${state.receiverNextExpAck}:${state.rwnd}|` + state.receiverPackets
     .map(p => `${p.seq}:${p.receiverState}`).join('|');
   if (receiverSignature !== lastReceiverRowsSignature) {
-  const receiverScrollTop = wndRecvList.scrollTop;
-  wndRecvList.innerHTML = '';
-  if (snap.receiverPackets.length === 0) {
-    wndRecvList.innerHTML = '<div class="wnd-empty">此時尚無封包段</div>';
-  } else {
-    for (const p of snap.receiverPackets) {
-      const isNextExp = p.seq === (snap.receiverNextExpAck ?? snap.sndUna);
-
-      const row = document.createElement('div');
-      row.className = [
-        'wnd-row',
-        RECEIVER_CSS[p.receiverState] ?? '',
-        isNextExp && p.receiverState !== 'acked' ? 'is-expected' : '',
-      ].filter(Boolean).join(' ');
-      row.setAttribute('aria-label', `P${p.seq}，${RECEIVER_LABEL[p.receiverState] ?? p.receiverState}${isNextExp && p.receiverState !== 'acked' ? '，下一個預期封包段' : ''}`);
-      row.title = `P${p.seq} · ${RECEIVER_LABEL[p.receiverState] ?? p.receiverState}${isNextExp && p.receiverState !== 'acked' ? ' · 下一個預期' : ''}`;
-
-      let tagHtml = '';
-      if (isNextExp && p.receiverState !== 'acked') {
-        tagHtml = `<span class="wnd-tag tag-una">期望</span>`;
-      }
-
-      row.innerHTML = `
-        <span class="wnd-seq">P${p.seq}</span>
-        <span class="wnd-block ${RECEIVER_BLOCK[p.receiverState] ?? ''}" aria-hidden="true"></span>
-        <span class="wnd-label" aria-hidden="true">${RECEIVER_LABEL[p.receiverState] ?? p.receiverState}</span>
-        ${tagHtml}
-      `;
-      wndRecvList.appendChild(row);
-    }
-  }
-  wndRecvList.scrollTop = receiverScrollTop;
-  lastReceiverRowsSignature = receiverSignature;
+    receiverNext.textContent = `P${state.receiverNextExpAck}`;
+    receiverAck.textContent = state.receiverCumAck ? 'P' + state.receiverCumAck : '—';
+    receiverRwnd.textContent = state.rwnd === Infinity ? '∞' : state.rwnd + ' MSS';
+    renderCells(wndRecvList, state.receiverPackets, false, state, animate);
+    lastReceiverRowsSignature = receiverSignature;
   }
 }
 
-function _renderPanelIdle() {
-  // 顯示模擬最終狀態
-  const snap = session.snapshot;
-  const fs   = snap.finalState;
+function pulseDevice(squares, outbound, color, delay = 0) {
+  // SVG 的順序是由外到內，送出時反向點亮。
+  squares.forEach((square, i) => {
+    const step = outbound ? squares.length - i - 1 : i;
+    square.animate([
+      { opacity: 0, fill: color },
+      { opacity: 1, fill: color, offset: .3 },
+      { opacity: 0, fill: color },
+    ], {duration: 230, delay: delay + 55 * step, easing: 'ease-out'});
+  });
+}
 
-  wndSenderTime.textContent = '最終狀態';
-  wndSenderMeta.textContent = `cwnd = ${fs.cwnd} MSS  |  ${fs.tcpPhase}`;
-  wndSenderList.innerHTML   = '<div class="wnd-empty">移動滑鼠至時序圖，即可查看任意時間點的窗口狀態。</div>';
-
-  wndRecvTime.textContent = '最終狀態';
-  wndRecvMeta.textContent = `nextExpAck = P${fs.nextExpAck}`;
-  wndRecvList.innerHTML   = '<div class="wnd-empty">移動滑鼠至時序圖，即可查看任意時間點的窗口狀態。</div>';
-  lastSenderRowsSignature = null;
-  lastReceiverRowsSignature = null;
+function renderCells(list, packets, sender, state, animate) {
+  const rebuild = list.childElementCount !== packets.length;
+  const fragment = rebuild ? document.createDocumentFragment() : null;
+  const styles = sender ? SENDER_CSS : RECEIVER_CSS;
+  const labels = sender ? SENDER_LABEL : RECEIVER_LABEL;
+  const changes = new Set();
+  let count = 0;
+  for (const [i, p] of packets.entries()) {
+    const status = sender ? p.senderState : p.receiverState;
+    const selected = sender ? p.inSendWindow : p.seq === state.receiverNextExpAck;
+    const cell = rebuild ? document.createElement('div') : list.children[i];
+    const changed = cell.dataset.status !== status;
+    if (!changed && cell.classList.contains(sender ? 'in-window' : 'is-expected') === selected) continue;
+    if (rebuild) {
+      cell.dataset.seq = p.seq;
+      cell.textContent = 'P' + p.seq;
+      fragment.appendChild(cell);
+    }
+    cell.dataset.status = status;
+    cell.className = 'wnd-row ' + styles[status];
+    if (tracedSeq === p.seq) cell.classList.add('is-traced');
+    if (selected) cell.classList.add(sender ? 'in-window' : 'is-expected');
+    cell.title = `P${p.seq} · ${labels[status]}` + (selected ? (sender ? ' · 傳送範圍' : ' · 下一個預期') : '');
+    cell.setAttribute('aria-label', cell.title);
+    if (animate && changed && !rebuild && status !== 'not-sent' && status !== 'not-arrived') {
+      changes.add(status);
+      cell.animate([
+        {transform: 'scale(.92)'}, {transform: 'scale(1.05)'}, {transform: 'scale(1)'},
+      ], {duration: 260, delay: Math.min(count++, 5) * 14, easing: 'ease-out'});
+    }
+  }
+  if (rebuild) list.replaceChildren(fragment);
+  if (sender) {
+    if (changes.has('acked')) pulseDevice(senderSquares, false, ackColor);
+    if (changes.has('retx-flight') || changes.has('in-flight')) {
+      pulseDevice(senderSquares, true, changes.has('retx-flight') ? retxColor : dataColor, changes.has('acked') ? 190 : 0);
+    }
+  } else if (changes.has('acked') || changes.has('arrived-ooo')) {
+    pulseDevice(receiverSquares, false, dataColor);
+    pulseDevice(receiverSquares, true, changes.has('arrived-ooo') ? dupColor : ackColor, 190);
+  }
 }
 
 // ── 啟動 ──────────────────────────────────────────────────

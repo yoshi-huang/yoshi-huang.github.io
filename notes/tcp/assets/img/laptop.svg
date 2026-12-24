@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 160" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <pattern id="keys" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect x=".6" y=".6" width="5.8" height="5.8" rx=".85" fill="#fff" stroke="#407bb7" stroke-width=".75"/>
+    </pattern>
+    <linearGradient id="lcd" x2=".85" y2="1">
+      <stop stop-color="#e4f0fa"/>
+      <stop offset="1" stop-color="#f5faff"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(271 0) scale(-1 1)">
+  <g stroke="#92b4d0" stroke-width=".8">
+    <path d="M28 101l106 53 99-49M28 127L163 59M30 65L149 5M144 4v82M45 44v90M118 108v48M211 102v21" stroke-dasharray="3 4"/>
+    <path d="M28 82h12m-6-6v12M184 25h14m-7-7v14M203 137h10m-5-5v10"/>
+    <path d="M42 49l-6-2 83-42 6 2M37 44v6m82-48v6M139 149l76-38m-4-1 8 3m-84 34 8 4"/>
+  </g>
+  <path d="M47 116l93-46 75 37-93 47z" fill="#d1e3f2" opacity=".6"/>
+  <g stroke="#356fb0" stroke-width="1.6">
+    <path d="M53 112v5l66 33q3 1.5 6 0l81-40q3-1 3-4v-4z" fill="#d1e3f3"/>
+    <path d="M122 146v5M181 120l13-6m3-1.5 4-2" stroke-width="1.2"/>
+    <path d="M53 112l87-44 69 34-87 44z" fill="#f8fbfe"/>
+    <path d="M54 112L39 55q-1-4 3-6l82-41q3-1.5 6 1l14 59-87 45z" fill="#bdd6ed"/>
+    <path d="M57 113L42 55q-.7-3 2.5-4.6L126 9.6q4-2 5 2l14 57z" fill="white"/>
+    <path d="M60 106L47 54l80-40 13 52z" fill="url(#lcd)" stroke-width="1.2"/>
+  </g>
+  <g transform="matrix(-1 .5 .25 1 123 23)" stroke="#356fb0" stroke-width="1.6">
+    <rect width="70" height="42" rx="2" fill="#fff" stroke-width="1.2"/>
+    <path d="M0 8h70M5 4h.1m4 0h.1m4 0h.1" stroke-width="1.4"/>
+    <path d="M7 15l4 3-4 3m8 0h12m-21 5h27M6 31h13m4 0h16M6 36h18"/>
+    <path d="M53 14v15m-7-6 7 7 7-7M44 35h18" stroke-width="2.5"/>
+  </g>
+  <g transform="matrix(1 -.5 1 .5 66 111)" stroke="#4777a7" stroke-width="1">
+    <rect width="77" height="35" rx="2" fill="url(#keys)"/>
+    <rect x="21.3" y="28.4" width="34" height="6" rx="1" fill="white"/>
+    <rect x="26" y="39" width="25" height="11" rx="1.2" fill="#e6f0f9"/>
+  </g>
+  </g>
+  <g transform="matrix(1 .5 0 1 2 64)" stroke="#356fb0" stroke-width="1.2">
+    <path d="M0 0h60M0 12h60" stroke="#88aeca" stroke-dasharray="3 4"/>
+    <rect x="3" width="12" height="12" fill="white"/>
+    <rect x="22" width="12" height="12" fill="#d0e3f3"/>
+    <rect x="41" width="12" height="12" fill="#4c83bb"/>
+  </g>
+</svg>

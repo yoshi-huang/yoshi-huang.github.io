@@ -3,72 +3,276 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f3f5f8" />
-  <meta name="description" content="TCP 封包段傳輸及壅塞控制" />
-  <title>TCP｜傳輸控制協定</title>
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="互動式 TCP 封包段傳輸與壅塞控制模擬器" />
+  <title>TCP Lab｜傳輸控制協定</title>
   <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body class="connection-intro">
   <a class="skip-link" href="#main-content">跳至模擬內容</a>
   <header class="site-header">
-    <a class="brand" href="#main-content" aria-label="TCP Lab 首頁"><span class="brand-mark" aria-hidden="true">⬈</span><strong>TCP Lab</strong></a>
-    <div class="header-actions"><button id="btn-reset" class="btn btn-ghost" type="button"><span aria-hidden="true">↻</span> 重新連線</button></div>
+    <a class="brand" href="#main-content" aria-label="TCP Lab 首頁">
+      <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="var(--deep)" d="m1 24 17-9 17 9-17 10z"/>
+        <path fill="#81a8ca" stroke="white" stroke-width="2" d="m0 17.5 18-10 18 10-18 10z"/>
+        <path fill="var(--blue)" stroke="white" stroke-width="2" d="M0 10.5 18 .5l18 10-18 10z"/>
+        <path d="m11 10.5 7-4 7 4-7 4z" fill="white"/>
+      </svg>
+      <strong>TCP <span>Lab</span></strong>
+    </a>
+    <div class="sim-title"><strong>TCP</strong><span>封包段傳輸 及 壅塞控制</span></div>
+    <div class="header-actions">
+      <span class="connected">已連線</span>
+      <button id="btn-analysis" class="btn" type="button" aria-controls="analysis-panel" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M7 15l5-6 4 3 5-7"/></svg>圖表與紀錄
+      </button>
+      <button class="btn help-btn" type="button" popovertarget="guide" aria-label="操作說明"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.4 1.9c-1.2.9-1.9 1.2-1.9 2.7M12 17h.01"/></svg><span>操作說明</span></button>
+      <button id="btn-reset" class="btn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11a8.5 8.5 0 1 1 1.8 6.2M3.5 4.5V11H10"/></svg>重新連線</button>
+    </div>
+    <aside id="guide" popover aria-label="操作說明">
+      <h2>時序圖操作說明</h2>
+      <p>每個序號由左往右讀。若重傳時間重疊，RTX 會另起一列。</p>
+      <dl>
+        <dt>檢視</dt><dd>點選時間，同步查看兩端狀態。</dd>
+        <dt>捲動</dt><dd>左右滑動，或按住 Shift 滾動滑鼠。</dd>
+        <dt>觸控</dt><dd>點線段或封包編號調整延遲、丟棄封包。點 × 可選擇恢復。</dd>
+        <dt>滑鼠</dt><dd>拖曳豎線或圓點調整延遲。右鍵點線段丟棄，右鍵點 × 恢復。</dd>
+        <dt>事件</dt><dd>每步前進到下一個事件發生的時刻。</dd>
+        <dt>RTT</dt><dd>每步前進一個基準 RTT。輕點或滑過 ACK 查看實際往返時間。</dd>
+      </dl>
+    </aside>
   </header>
   <main class="dashboard" id="main-content">
     <section class="status-strip" aria-label="目前 TCP 狀態">
-      <div class="sim-title"><span class="eyebrow">TCP RENO</span><strong>封包段傳輸 及 壅塞控制</strong></div>
-      <div class="metric"><span>壅塞視窗 <abbr title="Congestion Window">cwnd</abbr></span><b><span id="disp-cwnd">1</span><small>MSS</small></b></div>
-      <div class="metric"><span>慢啟動門檻 <abbr title="Slow Start Threshold">ssthresh</abbr></span><b><span id="disp-ssthresh">8</span><small>MSS</small></b></div>
-      <div class="metric"><span>下一個 ACK</span><b><span id="disp-nextack">1</span><small>seq</small></b></div>
-      <div class="metric"><span>重複 ACK</span><b><span id="disp-dupack">0 / 3</span></b></div>
-      <div class="metric state-metric"><span>TCP 狀態</span><b><span class="state-badge slow-start" id="disp-state">Slow Start</span></b></div>
-      <div class="metric initial-setting"><label for="initial-ssthresh">初始 ssthresh</label><div class="setting-inline"><input id="initial-ssthresh" name="initial-ssthresh" type="number" min="2" max="64" step="1" value="8" required inputmode="numeric" autocomplete="off" aria-label="初始慢啟動門檻，單位 MSS"><span>MSS</span><button id="btn-apply-ssthresh" type="button">套用</button></div></div>
-      <div class="metric initial-setting"><label for="initial-rto">初始 RTO</label><div class="setting-inline"><input id="initial-rto" name="initial-rto" type="number" min="500" max="60000" step="100" value="500" required inputmode="numeric" autocomplete="off" aria-label="初始重傳逾時，單位毫秒，最小 500"><span>ms</span><button id="btn-apply-rto" type="button">套用</button></div></div>
-      <div class="metric initial-setting"><label for="total-packets">總封包段數</label><div class="setting-inline"><input id="total-packets" name="total-packets" type="number" min="1" max="99" step="1" value="45" required inputmode="numeric" autocomplete="off" aria-label="總封包段數，1 至 99"><span>個</span><button id="btn-apply-packets" type="button">套用</button></div></div>
+      <div class="metric" tabindex="0" role="group" aria-describedby="tcp-tip-cwnd">
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12M20 6v12M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/></svg>壅塞視窗 <abbr>cwnd</abbr></span>
+        <b><span id="disp-cwnd">1</span><small>MSS</small></b>
+      </div>
+      <div class="metric" tabindex="0" role="group" aria-describedby="tcp-tip-ssthresh">
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h2m3 0h2m3 0h2m3 0h3M4 19l6-7 4 3 6-11"/></svg>慢啟動門檻 <abbr>ssthresh</abbr></span>
+        <b><span id="disp-ssthresh">8</span><small>MSS</small></b>
+      </div>
+      <div class="metric">
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l-6 6 6 6m-6-6h10c5 0 8 3 8 9"/></svg>下一個 ACK</span>
+        <b><span id="disp-nextack">1</span><small>seq</small></b>
+      </div>
+      <div class="metric">
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>重複 ACK</span>
+        <b><span id="disp-dupack">0</span><small>/ 3</small></b>
+      </div>
+      <div class="metric state-metric">
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>TCP 狀態</span>
+        <b><span class="state-badge slow-start" id="disp-state">Slow Start</span></b>
+      </div>
+      <div class="settings">
+        <div class="initial-setting">
+          <label for="initial-ssthresh" tabindex="0" aria-describedby="tcp-tip-ssthresh">初始 ssthresh</label>
+          <div class="setting-inline">
+            <div class="number-field">
+              <input id="initial-ssthresh" name="initial-ssthresh" type="number" min="2" max="64" step="1" value="8" required inputmode="numeric" autocomplete="off" aria-label="初始慢啟動門檻，單位 MSS">
+              <span>MSS</span>
+            </div>
+            <button id="btn-apply-ssthresh" type="button" aria-label="套用初始 ssthresh">套用</button>
+          </div>
+        </div>
+        <div class="initial-setting">
+          <label for="initial-rto" title="傳送端等不到確認，計時器到期就會重傳">初始 RTO</label>
+          <div class="setting-inline">
+            <div class="number-field">
+              <input id="initial-rto" name="initial-rto" type="number" min="500" max="60000" step="100" value="500" required inputmode="numeric" autocomplete="off" aria-label="初始重傳逾時，單位毫秒，最小 500">
+              <span>ms</span>
+            </div>
+            <button id="btn-apply-rto" type="button" aria-label="套用初始 RTO">套用</button>
+          </div>
+        </div>
+        <div class="initial-setting">
+          <label for="total-packets">總封包段數</label>
+          <div class="setting-inline">
+            <div class="number-field">
+              <input id="total-packets" name="total-packets" type="number" min="1" max="99" step="1" value="45" required inputmode="numeric" autocomplete="off" aria-label="總封包段數，1 至 99">
+              <span>個</span>
+            </div>
+            <button id="btn-apply-packets" type="button" aria-label="套用總封包段數">套用</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="lab-grid" aria-label="封包段時序與即時傳輸快照">
       <section class="card wnd-panel wnd-sender" id="wnd-sender" aria-labelledby="sender-title">
-        <div class="snapshot-head"><span class="endpoint-icon sender-icon" aria-hidden="true">↑</span><div><h2 id="sender-title">Sender</h2><small>傳送端</small></div><span class="wnd-time" id="wnd-sender-time">—</span></div>
-        <div class="wnd-meta" id="wnd-sender-meta">移動游標查看狀態</div><div class="matrix-note">封包段序號 · min(cwnd, rwnd) 傳送範圍</div>
-        <div class="wnd-list" id="wnd-sender-list"><div class="wnd-empty">移動游標至時序圖</div></div>
-        <div class="mini-legend" aria-label="傳送端顏色圖例"><span><i class="swatch s-acked"></i>已確認</span><span><i class="swatch s-in-flight"></i>傳送中</span><span><i class="swatch s-retx-flight"></i>重傳</span><span><i class="swatch s-dropped"></i>遺失</span><span><i class="swatch s-not-sent"></i>未送</span></div>
+        <div class="snapshot-head">
+          <h2 id="sender-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Sender<small>傳送端</small></h2>
+          <span class="wnd-time" id="wnd-sender-time"></span>
+        </div>
+        <div class="endpoint-art">
+          <img src="assets/img/server.svg" width="248" height="160" alt="伺服器">
+          <svg class="packet-flow" viewBox="0 0 248 160" aria-hidden="true">
+            <g transform="matrix(-1 .5 0 1 246 64)">
+              <rect x="3" width="12" height="12"/>
+              <rect x="22" width="12" height="12"/>
+              <rect x="41" width="12" height="12"/>
+            </g>
+          </svg>
+        </div>
+        <div class="wnd-meta" id="wnd-sender-meta">
+          <span role="term" tabindex="0" aria-describedby="tcp-tip-cwnd">cwnd<strong></strong></span>
+          <span>待確認<strong></strong></span>
+          <span>窗口上界<strong></strong></span>
+        </div>
+        <div class="matrix-note"><span>傳送範圍 · min(<abbr tabindex="0" aria-describedby="tcp-tip-cwnd">cwnd</abbr>, <abbr tabindex="0" aria-describedby="tcp-tip-rwnd">rwnd</abbr>)</span></div>
+        <div class="wnd-list" id="wnd-sender-list"></div>
+        <div class="mini-legend" aria-label="傳送端顏色圖例">
+          <span><i class="swatch s-acked"></i>已確認</span>
+          <span><i class="swatch s-in-flight"></i>傳送中</span>
+          <span><i class="swatch s-not-sent"></i>未送</span>
+          <span><i class="swatch s-retx-flight"></i>重傳</span>
+          <span><i class="swatch s-dropped"></i>遺失</span>
+        </div>
       </section>
 
       <section class="card seq-card" aria-labelledby="diagram-title">
-        <div class="diagram-top"><div class="diagram-top-head"><div><h1 id="diagram-title">封包段時序圖</h1><span class="diagram-subtitle">時間向右 · 每個序號各自一列</span></div><div class="rwnd-control" aria-label="接收視窗設定"><label for="rwnd-input"><span>接收視窗 </span><abbr title="Receiver Advertised Window">rwnd</abbr></label><input id="rwnd-input" type="range" min="1" max="49" step="1" value="49" aria-label="即時調整接收視窗 rwnd；最大有限值等於總封包段數，最右側為無上限"><output id="rwnd-value" for="rwnd-input">無上限</output></div></div><div class="seq-legend" aria-label="時序圖圖例"><span><i class="legend-line data-line"></i>資料</span><span><i class="legend-line ack-line"></i>ACK 回傳</span><span><i class="legend-line dup-ack-line"></i>重複 ACK</span><span><i class="legend-line drop-line"></i>丟棄</span><span><i class="legend-line retx-line"></i>重傳</span></div></div>
-        <div class="seq-scroll" id="seq-scroll"><canvas id="seq-canvas" aria-label="TCP Reno 封包段傳輸時序圖。拖曳資料封包段端點調整抵達時間，右鍵可丟棄封包段。"></canvas></div>
-        <div class="time-control"><label for="time-scrubber">模擬時間</label><input id="time-scrubber" name="simulation-time" type="range" min="0" max="10000" step="1" value="10000" aria-label="拖曳以檢視模擬時間"><output id="time-readout" for="time-scrubber">t=—</output><span class="time-hint" id="packet-limit-hint">累積確認後停止</span></div>
-        <div class="event-controls" aria-label="事件動畫播放控制"><button id="event-step" class="btn" type="button">▶▏ 單步</button><button id="event-play" class="btn btn-primary" type="button">▶ 播放</button><button id="event-pause" class="btn" type="button" disabled>⏸ 暫停</button><span id="event-caption" aria-live="polite">選擇單步或播放，逐事件觀察</span></div>
+        <div class="diagram-top">
+          <h1 id="diagram-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18m16-18v18M4 8h12m-3-3 3 3-3 3m7 5H8m3 3-3-3 3-3"/></svg>封包段時序圖</h1>
+          <div class="rwnd-control">
+            <label for="rwnd-input" tabindex="0" aria-describedby="tcp-tip-rwnd"><abbr>rwnd</abbr></label>
+            <input id="rwnd-input" name="rwnd" type="range" min="1" max="46" step="1" value="46" aria-label="即時調整接收視窗 rwnd，最右側為無上限">
+            <output id="rwnd-value" for="rwnd-input">無上限</output>
+          </div>
+        </div>
+        <div class="seq-legend" aria-label="時序圖圖例">
+          <span role="term" tabindex="0" aria-description="序號讓接收端能依序重組資料。"><i class="legend-line data-line"></i>資料封包</span>
+          <span role="term" tabindex="0" aria-description="這裡的 ACK 3 表示 P1 到 P3 都收到了。"><i class="legend-line ack-line"></i>ACK</span>
+          <span role="term" tabindex="0" aria-description="序號有缺口時，接收端會重複回覆相同的 ACK。"><i class="legend-line dup-ack-line"></i>重複 ACK</span>
+          <span role="term" tabindex="0" aria-description="傳送端從重複 ACK 或逾時推測遺失。"><i class="legend-line drop-line"></i>封包丟失</span>
+          <span role="term" tabindex="0" aria-description="重傳沿用原序號，接收端能辨識重複資料。"><i class="legend-line retx-line"></i>重傳</span>
+        </div>
+        <div class="seq-scroll" id="seq-scroll" tabindex="0" role="region" aria-label="封包段時序圖，可上下左右捲動">
+          <div id="seq-sheet">
+            <canvas id="seq-axis" aria-hidden="true"></canvas>
+            <canvas id="seq-canvas" aria-label="TCP 封包段時間軸。時間向右，豎線代表資料抵達，空心圓代表 ACK 抵達。觸控點選線段可調整延遲或丟包。滑鼠拖曳端點調整延遲，右鍵可切換丟包。"></canvas>
+          </div>
+        </div>
+        <div class="time-control">
+          <label for="time-scrubber">模擬時間</label>
+          <input id="time-scrubber" name="simulation-time" type="range" min="0" max="10000" step="1" value="10000" aria-label="拖曳以檢視模擬時間">
+          <output id="time-readout" for="time-scrubber"></output>
+        </div>
+        <div class="event-controls" aria-label="事件動畫播放控制">
+          <div class="mode-switch" id="playback-unit" role="group" aria-label="單步與播放單位">
+            <button type="button" data-unit="event" aria-pressed="true" title="每步前進到下一個有事件的時刻">事件</button>
+            <button type="button" data-unit="rtt" aria-pressed="false" title="每步前進一個基準 RTT">RTT</button>
+          </div>
+          <button id="event-step" class="btn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l10-7z" fill="currentColor"/><path d="M19 5v14"/></svg>單步</button>
+          <button id="event-play" class="btn btn-primary" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5v15l13-7.5z" fill="currentColor"/></svg>播放</button>
+          <button id="event-pause" class="btn" type="button" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h3v14H6zM15 5h3v14h-3z" fill="currentColor"/></svg>暫停</button>
+          <span id="event-caption" aria-live="polite"></span>
+        </div>
       </section>
 
       <section class="card wnd-panel wnd-receiver" id="wnd-receiver" aria-labelledby="receiver-title">
-        <div class="snapshot-head"><span class="endpoint-icon receiver-icon" aria-hidden="true">↓</span><div><h2 id="receiver-title">Receiver</h2><small>接收端</small></div><span class="wnd-time" id="wnd-receiver-time">—</span></div>
-        <div class="wnd-meta" id="wnd-receiver-meta">移動游標查看狀態</div>
-        <div class="matrix-note">封包段序號 · 下一個預期封包段外框</div>
-        <div class="wnd-list" id="wnd-receiver-list"><div class="wnd-empty">移動游標至時序圖</div></div>
-        <div class="mini-legend" aria-label="接收端顏色圖例"><span><i class="swatch r-acked"></i>已確認</span><span><i class="swatch r-arrived-ooo"></i>已收到</span><span><i class="swatch r-not-arrived"></i>未收到</span><span><i class="swatch r-dropped"></i>遺失</span></div>
+        <div class="snapshot-head">
+          <h2 id="receiver-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Receiver<small>接收端</small></h2>
+          <span class="wnd-time" id="wnd-receiver-time"></span>
+        </div>
+        <div class="endpoint-art">
+          <img src="assets/img/laptop.svg" width="248" height="160" alt="筆電">
+          <svg class="packet-flow" viewBox="0 0 248 160" aria-hidden="true">
+            <g transform="matrix(1 .5 0 1 2 64)">
+              <rect x="3" width="12" height="12"/>
+              <rect x="22" width="12" height="12"/>
+              <rect x="41" width="12" height="12"/>
+            </g>
+          </svg>
+        </div>
+        <div class="wnd-meta" id="wnd-receiver-meta">
+          <span>預期序號<strong></strong></span>
+          <span>已確認至<strong></strong></span>
+          <span role="term" tabindex="0" aria-describedby="tcp-tip-rwnd">rwnd<strong></strong></span>
+        </div>
+        <div class="matrix-note">下一個預期封包段</div>
+        <div class="wnd-list" id="wnd-receiver-list"></div>
+        <div class="mini-legend" aria-label="接收端顏色圖例">
+          <span><i class="swatch r-acked"></i>已確認</span>
+          <span><i class="swatch r-arrived-ooo"></i>已收到</span>
+          <span><i class="swatch r-not-arrived"></i>未收到</span>
+          <span><i class="swatch r-dropped"></i>遺失</span>
+        </div>
       </section>
     </section>
 
-    <section class="analysis-grid" aria-label="壅塞視窗圖表與事件紀錄">
-      <section class="card chart-card" aria-labelledby="chart-title"><div class="analysis-heading"><h2 id="chart-title">cwnd / ssthresh 歷史</h2><div class="chart-legend"><span><i class="chart-dot cwnd-dot"></i>cwnd</span><span><i class="chart-dot threshold-dot"></i>ssthresh</span></div></div><canvas id="cwnd-chart" aria-label="cwnd 與 ssthresh 歷史圖表"></canvas></section>
-      <section class="card log-card" aria-labelledby="log-title"><div class="analysis-heading"><h2 id="log-title">事件紀錄</h2><span class="log-live">即時</span></div><div class="event-log" id="event-log" aria-live="polite"></div></section>
-    </section>
+    <dialog class="analysis-grid card" id="analysis-panel" aria-label="壅塞視窗歷史與事件紀錄">
+      <button type="button" id="close-analysis" aria-label="關閉圖表與紀錄" autofocus>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <section class="chart-card" aria-labelledby="chart-title">
+        <div class="analysis-heading">
+          <h2 id="chart-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M7 15l5-6 4 3 5-7"/></svg>壅塞視窗歷史</h2>
+          <div class="mode-switch" id="chart-unit" role="group" aria-label="歷史圖橫軸">
+            <button type="button" data-unit="event" aria-pressed="true">事件序號</button>
+            <button type="button" data-unit="rtt" aria-pressed="false">基準 RTT</button>
+          </div>
+          <div class="chart-legend">
+            <span role="term" tabindex="0" aria-describedby="tcp-tip-cwnd"><i class="legend-line"></i>cwnd</span>
+            <span role="term" tabindex="0" aria-describedby="tcp-tip-ssthresh"><i class="legend-line threshold-line"></i>ssthresh</span>
+          </div>
+        </div>
+        <canvas id="cwnd-chart" aria-label="cwnd 與 ssthresh 歷史圖表"></canvas>
+        <div class="time-control">
+          <label for="analysis-time">模擬時間</label>
+          <input id="analysis-time" name="analysis-time" type="range" min="0" max="10000" value="10000">
+          <output id="analysis-readout" for="analysis-time"></output>
+        </div>
+      </section>
+      <section class="log-card" aria-labelledby="log-title">
+        <div class="analysis-heading">
+          <h2 id="log-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>事件紀錄</h2>
+          <span class="tcp-note" id="analysis-note"></span>
+        </div>
+        <div class="event-log" id="event-log" aria-live="polite"></div>
+      </section>
+    </dialog>
   </main>
   <section class="connection-scene" id="connection-scene" aria-label="TCP 連線動畫" aria-live="polite" hidden>
     <div class="connection-card">
-      <div class="connection-heading"><span class="eyebrow">TCP CONNECTION</span><h1 id="connection-title">建立連線</h1><p id="connection-caption">用三次握手建立可靠連線</p></div>
+      <div class="connection-heading">
+        <span class="eyebrow">TCP CONNECTION</span>
+        <h1 id="connection-title">建立連線</h1>
+        <p id="connection-caption">TCP 三次握手</p>
+      </div>
       <div class="handshake-diagram">
-        <div class="endpoint-label"><span class="endpoint-icon sender-icon" aria-hidden="true">↑</span><strong>Client</strong><small>用戶端</small></div>
         <div class="packet-lanes" id="packet-lanes"></div>
-        <div class="endpoint-label"><span class="endpoint-icon receiver-icon" aria-hidden="true">↓</span><strong>Server</strong><small>伺服器</small></div>
       </div>
       <div class="connection-status"><span class="connection-dot"></span><span id="connection-status-text">準備連線</span></div>
-      <button class="btn btn-primary" id="connection-skip" type="button">❯❯ 略過動畫</button>
+      <button class="btn" id="connection-skip" type="button">略過動畫<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7m8-14 7 7-7 7"/></svg></button>
     </div>
   </section>
-  <div class="seq-tooltip" id="seq-tooltip" role="tooltip"></div><div class="explanation-toast" id="explanation-toast" aria-live="polite"></div>
+  <div id="tcp-tip-cwnd" class="term-tip" role="tooltip" popover="manual">cwnd 限制已送出但未確認的資料量。</div>
+  <div id="tcp-tip-ssthresh" class="term-tip" role="tooltip" popover="manual">cwnd 達到 ssthresh 就轉入壅塞避免。</div>
+  <div id="tcp-tip-rwnd" class="term-tip" role="tooltip" popover="manual">rwnd 表示接收端還能接收多少資料。</div>
+  <section id="packet-editor" popover role="dialog" aria-labelledby="packet-title">
+    <div class="packet-heading">
+      <h2 id="packet-title"></h2>
+      <div class="mode-switch" role="group" aria-label="傳輸方向">
+        <button type="button" id="packet-data" aria-pressed="true">DATA</button>
+        <button type="button" id="packet-ack" aria-pressed="false">ACK</button>
+      </div>
+      <button type="button" class="btn" popovertarget="packet-editor" popovertargetaction="hide" aria-label="關閉封包設定">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p id="packet-timing"></p>
+    <div class="packet-settings">
+      <label for="delay-ms">單程延遲 <input id="delay-ms" type="number" min="1" inputmode="numeric" enterkeyhint="done"> ms</label>
+      <button type="button" class="btn" id="packet-drop"></button>
+    </div>
+    <div class="packet-delay">
+      <button type="button" class="btn" id="delay-less" aria-label="延遲減少 1 毫秒">−</button>
+      <input type="range" id="delay-range" min="1" max="600" step="1" aria-label="單程延遲（毫秒）">
+      <button type="button" class="btn" id="delay-more" aria-label="延遲增加 1 毫秒">+</button>
+    </div>
+  </section>
+  <div class="seq-tooltip" id="seq-tooltip" role="tooltip"></div>
+  <div class="explanation-toast" id="explanation-toast" aria-live="polite"></div>
   <script src="assets/js/tcp-reno.js"></script>
   <script src="assets/js/tcp-session.js"></script>
   <script src="assets/js/chart.js"></script>
