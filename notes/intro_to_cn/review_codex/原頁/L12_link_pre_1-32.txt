@@ -1,1 +1,0 @@
-802.11 LAN architecture BSS 1 Internet switch or router BSS 2 • wireless host communicates with base station • base station = access point • Basic Service Set (BSS) (aka "cell") in infrastructure mode contains: • wireless hosts • access point (AP): base station • ad hoc mode: hosts only Wireless a n obile Networks: 7-32

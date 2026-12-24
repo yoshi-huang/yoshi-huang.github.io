@@ -1,1 +1,0 @@
-rdt3.0: stop-and-wait operation sender first packet bit transmitted, t 0 RTT ACK arrives, send ne packet, t = + L/ R receiver first packet bit arrives last packet bit arrives, send ACK Tra nsport Layer: 3-26

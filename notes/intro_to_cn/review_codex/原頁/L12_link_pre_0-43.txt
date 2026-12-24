@@ -1,1 +1,0 @@
-Self-learning, forwarding: example • frame destination, A', location unknown: flood • destination A location known: selectively send on just one link C' B' MAC addr 5 1 2 4 interface 1 4 TTL 60 60 Source: A Z/ Dest A c switch table (initially empty) Link Layer: 6-43

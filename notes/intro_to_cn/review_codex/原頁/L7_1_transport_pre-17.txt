@@ -1,1 +1,0 @@
-2-way handshake scenarios choose x req_conn(x ESTAB acc_conn(x) retransmit req_conn(x) ESTAB client terminates req_conn(x) connection x completes server forgets x ESTAB Problem: half open connection! (no client) Transport Layer: 3-17

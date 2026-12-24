@@ -1,1 +1,0 @@
-Digital signature = signed message digest Bob sends digitally signed message: Alice verifies signature, integrity of digitally signed messa large message m H: Hash Function Bob's digital signature (encrypt) encrypted message digest large message m H: Hash function encrypted message digest digital Bob's signature p u blic—. (decrypt) key K security. 8-33

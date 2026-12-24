@@ -1,1 +1,0 @@
-Security Principles - CIA Confidentiality Only Tx and Rx should understand messages Integrity Message that is modified must be detected Availability Tx should be able to contact Rx anytime Authentication • Bob needs to confirm Tx is Alice, not Eve

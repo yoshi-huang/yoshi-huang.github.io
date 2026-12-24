@@ -1,1 +1,0 @@
-Packet delay: Four sources transmis ion — propagation node processing queueing nodal ¯ proc queue d : nodal processing proc • check bit errors (Data m) trans prop d • queueing delay queue • • time waiting at output link for transmission • determine output link • depends on congestion level of • typically < microsecs router Introduction: 1-30

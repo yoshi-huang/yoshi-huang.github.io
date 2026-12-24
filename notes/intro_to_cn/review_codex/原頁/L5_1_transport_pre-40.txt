@@ -1,1 +1,0 @@
-UDP segment header 32 bits source ort leng dest rt # chec um application data (payload) UDP segment format length, in bytes of UDP segment, including header data to/from application layer Tra nsport Layer: 3-40

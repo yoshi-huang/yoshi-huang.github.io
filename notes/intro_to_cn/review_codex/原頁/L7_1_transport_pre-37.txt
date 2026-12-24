@@ -1,1 +1,0 @@
-TCP slow start • when connection begins, increase rate exponentially until first loss event: • initially cwnd= 1 MSS • double cwnd every RTT • done by incrementing cwnd for every ACK received initial rate is • summary: slow, but ramps up exponentially fast Host A Host B one se ment s ments ur s ments time Tra nsport Layer: 3-37

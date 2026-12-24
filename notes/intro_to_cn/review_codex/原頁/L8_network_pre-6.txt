@@ -1,1 +1,0 @@
-Routing vs. Forwarding • • Routing ( Determine taken by packets from to src the trip from GuanFu campus to YangMing campus go rithm . Routing called ' control plane " ( & Forwarding ( Move packets from a router's input port to appropriate router output port Process of making correct rtght / Zek . plane . Forwarding table called "

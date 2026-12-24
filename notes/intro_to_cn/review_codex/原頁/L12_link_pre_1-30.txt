@@ -1,1 +1,0 @@
-CDMA: two-sender interference Sender 1 Sender 2 data code' data bits a aaa aaa aaa aa slot I received Input slot O received channel receiver 1 channel sums together transmissions by sender 1 and 2 using same code as sender 1, receiver recovers sender I's original data from summed channel that's useful! Wireless and Mobile Networks: 7-30

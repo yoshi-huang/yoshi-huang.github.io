@@ -1,1 +1,0 @@
-QUIC. • O-RTT Connection establishment TLS session ticket sent by server, cached at client end of first QUIC connection start of second QUIC connection Client uses last session ticket for encryption, authentication for new connection •O RTT handshake delay data data Tra nsport Layer: 3-23

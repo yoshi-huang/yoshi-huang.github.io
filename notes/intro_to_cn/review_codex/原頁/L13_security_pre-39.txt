@@ -1,1 +1,0 @@
-Authentication: another try Bob wants Alice to "prove" her identity to him Goal: Protocol ap2.O: Alice says "l am Alice" in an IP packet containing her source IP address Alice's IP address "I am Alice" Trudy can create a packet "spoofing" Alice's address Securit',c 8-39

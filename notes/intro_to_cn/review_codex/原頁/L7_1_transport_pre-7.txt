@@ -1,1 +1,0 @@
-TCP sequence numbers, ACI<s CK=79 Host A User types 'C' Se Se host ACKs receipt of echoed 'C' 2, -79, CK Host B , host ACKs receipt of 'C' , echoes back 'C' 43, ata= 'C' Seq=43, AC simple telnet scenario Transport Layer: 3-7

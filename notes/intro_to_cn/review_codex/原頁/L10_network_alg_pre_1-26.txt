@@ -1,1 +1,0 @@
-BGP route selection • router may learn about more than one route to destination AS, selects route based on: local preference value attribute: policy decision 1. 2. shortest AS-PATH closest NEXT-HOP router: hot potato routing 3. additional criteria 4. Network Layer: 5-26

@@ -1,1 +1,0 @@
-QUIC: Quick UDP Internet Connections • application-layer protocol, on top of UDP • increase performance of HTTP • deployed on many Google servers, apps (Chrome, mobile YouTube app) Application Transport Network HTTP/2 TLS TCP HTTP/2 over TCP HTTP/2 (slimmed) HTTP/3 QUIC UDP HTTP/2 over QUIC over UDP Tra nsport Layer: 3-20

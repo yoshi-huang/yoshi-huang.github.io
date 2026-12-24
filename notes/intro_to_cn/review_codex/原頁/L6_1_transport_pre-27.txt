@@ -1,1 +1,0 @@
-rdt3.0: stop-and-wait operation sender RTT+L/R .008 30.008 0.00027 sender RTT receiver • rdt 3.0 protocol performance stinks! • Protocol limits performance of underlying infrastructure (channel) Tra nsport Layer: 3-27

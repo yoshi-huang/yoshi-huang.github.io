@@ -1,1 +1,0 @@
-Switch: self-learning • switch learns which hosts can be reached through which interfaces • when frame received, switch "learns" location of sender: incoming LAN segment • records sender/location pair in switch table •R Uress. iäuri 6 5 B' MAC addr interface 1 Source: A 3 4 c Switch table TTL (initially empty) 60 Link Layer: 6-41

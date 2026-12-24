@@ -1,1 +1,0 @@
-What's different regarding "wireless" Shared Channel (link layer) FDMA among protocols — spectrum sharing Open medium of same protocol CSMA/ CA (collision avoidance) Problem - Hidden/ Expose Terminal • Solution - Changing Channel Channel estimation Packet loss

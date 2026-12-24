@@ -1,1 +1,0 @@
-"Taking turns" MAC protocols token passing: token • control message explicitly passed from one node to next, sequentially • transmit while holding token • concerns: • token overhead • latency • single point of failure (token) (nothing to send) data Link Layer: 6-11

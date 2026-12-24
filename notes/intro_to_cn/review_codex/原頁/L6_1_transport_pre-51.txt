@@ -1,1 +1,0 @@
-TCP: retransmission scenarios Host A Host B Seq=92, 8 bytes of data Seq=100, 20 bytes of d ACK=IOO ACK=120 Seq=120, 15 bytes of data cumulative ACK covers for earlier lost ACK Tra nsport Layer: 3-51

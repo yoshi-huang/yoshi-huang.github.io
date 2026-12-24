@@ -1,1 +1,0 @@
-Summary UDP • "no frills" protocol: fast-zr ? • segments may be lost, delivered out of order • best effort service: "send and hope for the best" • UDP has its plusses: • no setup/handshaking needed (no RTT incurred) • helps with reliability (checksum) • build additional functionality on top of UDP in application layer (e.g., HTTP/3)

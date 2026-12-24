@@ -1,1 +1,0 @@
-Causes/costs of congestion: insights • throughput can never exceed capacity • delay increases as capacity approached • loss/retransmission decreases effective throughput • un-needed duplicates further decreases effective throughput • upstream transmission capacity / buffering wasted for packets lost downstream Tra nsport Layer: 3-30

@@ -1,1 +1,0 @@
-Bellman-Ford Example Suppose that u's neighboring nodes, x,v,w, know that for destination z: Dv(z) = 5 5 3 2 3 Bellman-Ford equation says: Du(z) min{c + D z), w + Dx(z 5 z w(z) } 2 = min {2 + 5, node achieving minimum (x) is next hop on estimated least-cost path to destination (z)

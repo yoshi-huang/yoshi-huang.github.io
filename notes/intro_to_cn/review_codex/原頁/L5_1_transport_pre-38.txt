@@ -1,1 +1,0 @@
-UDP: Transport Layer Actions SNMP client application transport (UDP) network (IP) physical UDP sender actions: • is passed an application- layer message • determines UDP segment header fields values • creates UDP segment • passes segment to IP SNMP server SNMP msg ap UDP SNMP ms network (IP) physical Tra nsport Layer: 3-38

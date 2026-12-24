@@ -1,1 +1,0 @@
-Network Structure Network Edge hosts: clients and servers servers often in data centers Access networks, physical media wired, wireless links device router/ AP Network Core Interconnected routers Network of networks mobTe network local or regiona home network enterprise network ational or global IS Sp provider network 16

@@ -1,1 +1,0 @@
-Interconnecting switches self-learning switches can be connected together: flood ! Q; sending from A to G - how does Sl know to forward frame destined to G via Sa and S3? • self learning! (works exactly the same as in single-switch case!) Link Layer: 6-44

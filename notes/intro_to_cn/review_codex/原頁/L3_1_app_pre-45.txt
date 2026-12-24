@@ -1,1 +1,0 @@
-E-mail: mail servers mail servers: • mailbox contains incoming messages for user • message queue of outgoing (to be sent) mail messages SMTP protocol between mail servers to send email messages • client: sending mail server • "server": receiving mail server user a ent mail user mail SMTP mail user user ent user a ent user ent sage queue u r mailbox Application Layer: 2-45

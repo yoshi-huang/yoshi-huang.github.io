@@ -1,1 +1,0 @@
-Host link-layer implementation • in each-and-every host CPU • link layer implemented on-chip or in network interface card (NIC) • implements link, physical layer • attaches into host's system buses • combination of hardware, software, firmware application transport network physical cpu memory host bus (e.g., POI) cont Ile physical network intetface Link Layer I O

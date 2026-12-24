@@ -1,1 +1,0 @@
-Security Problems Confidentiality Integrity Sender auth. Efficient 1 2 3 4 5 Method KB+(m) KB+(Ks), Ks(m, H(m)) KB+(Ks), Ks(m, KA -(H(m)))

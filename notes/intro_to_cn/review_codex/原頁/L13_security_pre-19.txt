@@ -1,1 +1,0 @@
-Public key encryption algorithms Requirements: 1. 2. Need Kj(•) and KF(•) such that and Given public key KB , it should be impossible to compute private key KF Cannot create key from lock RSA: Rivest, Shamir, Adelson algorithm Securit',c 8-19

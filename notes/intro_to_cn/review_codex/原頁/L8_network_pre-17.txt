@@ -1,1 +1,0 @@
-Motivation Goal— Map IP dest. to Port . Cars go to YangMing campus exit at Shilin Destination IP 127.21.35. 4 127.21.35 5 127.22.255.255 127.30.0.1 Outgoing interface 1 1 1 2 2 = 4 billions possible entries in a forwarding table

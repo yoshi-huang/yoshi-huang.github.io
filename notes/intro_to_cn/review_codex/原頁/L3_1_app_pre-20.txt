@@ -1,1 +1,0 @@
-Design principles What should application protocol care? • Protocol ID - Is IP enough? Data loss File transfer vs. Voice call Bandwidth Chat vs. Streaming Timing/ Delay FPS game vs. FTP

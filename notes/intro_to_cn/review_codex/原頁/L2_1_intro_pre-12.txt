@@ -1,1 +1,0 @@
-Alternative: circuit switching end-end resources allocated to, reserved for "call" between source and destination • in diagram, each link has four circuits. • dedicated resources: no sharing • circuit-like (guaranteed) performance • circuit segment idle if not used by call (no sharing) • commonly used in traditional telephone networks Introduction: 1-12

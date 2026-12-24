@@ -1,1 +1,0 @@
-TCP and the congested "bottleneck link" • TCP (classic, CUBIC) increase TCP's sending rate until packet loss occurs at some router's output: the bottleneck link source p Ilk packet queue almost never empty, sometimes overflows packet (loss) destination p p' \ ;cal bottleneck link (almost always busy) Tra nsport Layer: 3-42

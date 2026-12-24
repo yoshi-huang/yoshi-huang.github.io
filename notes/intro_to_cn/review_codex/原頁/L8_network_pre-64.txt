@@ -1,1 +1,0 @@
-Datagram Forwarding - Longest Prefix Matching Let's group Ips based on the prefix All dest. IPs start with 105.78.x.x goes to interface 1 E.g. = All dest. Ips start with first 16 bits as 01101001 01001100 goes to #1 Destination IP in bits Outgoing interface

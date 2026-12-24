@@ -1,1 +1,0 @@
-Authentication: a fourth try Goal: avoid playback attack nonce: number (R) used only once-in-a-lifetime protocol ap4.O: to prove Alice "live", Bob sends Alice nonce, R • Alice must return R, encrypted with shared secret key "I am Alice" KA B(R) Failures, drawbacks? Bob know Alice is live, and only Alice knows key to encrypt nonce, so it must be Alice! Security. 8_ 44

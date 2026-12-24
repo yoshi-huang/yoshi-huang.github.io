@@ -1,1 +1,0 @@
-Example: Plan an air travel end-to-end transfer of person plus ticket (purchase) baggage (check) gates (load) runway takeoff airplane routing airplane routing ticket (complain) baggage (claim) gates (unload) runway landing airplane routing How would you define/discuss the system of airline travel? • a series of steps, involving many services Introduction: 1-44

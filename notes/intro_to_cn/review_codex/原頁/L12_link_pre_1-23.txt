@@ -1,1 +1,0 @@
-CSMA/ CA - Request to send/ Clear to Send (RTS/ CTS) • "Raise your hand (send a small packet) before you talk" Tx RTS CTS Data ACK Rx How would this help hidden terminal? CTS CTS

@@ -1,1 +1,0 @@
-Recap What is Network? Devices want to share resources Today's Internet Protocols/ APIs/ Hardwares Access Network DSL, Cable, satellite, WLAN, 4G/5G, etc Can be mixed Transmission delay = L/R Network Core: Forwarding vs. Routing Packet transm ission delay p. L (bits) 3

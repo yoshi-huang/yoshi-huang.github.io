@@ -1,1 +1,0 @@
-parity IS 01 CIDR NAC ALOHA ALOHA ALOHA CSMA. As . BGP CD RIP NAT WAN -role L' - IP Li — mAc IP NAT ( end—to -end ) Iner AS eop; D AS MAC MAC Tcp

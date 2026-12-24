@@ -1,1 +1,0 @@
-Approaches towards congestion control End-end congestion control: • no explicit feedback from network • congestion inferred from observed loss, delay • approach taken by TCP ACKs ata ACKs Transport Layer: 3-31

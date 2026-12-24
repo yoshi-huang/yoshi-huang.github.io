@@ -1,1 +1,0 @@
-Distance vector example: -8 DV in b: Db(a) - Db(c) = Db(d) = m Db(f) Db(8) Db(h) = m Db(i) = c • b receives DVS from a, c, e DVina: Ds(b) - -8 Ds(c) Ds(d) = Ds(e) Ds(f) Ds(h) = m Ds(i) a 8 b h DVinc: Dc(a) Dc(b) = Dc(c) - -o Dc(d) = Dc(e) Dc(f) = m Dc(g) = Dc(h) = Dc(i) DV in e: De(a) De(b) = De(c) De(d) = De(e) - De(f) = De(8) De(h) = De(i)

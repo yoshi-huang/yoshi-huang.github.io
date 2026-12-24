@@ -1,1 +1,0 @@
-Application • Server — Client HTTP/ Web • Persistent/ None-persistent/ Pipelining GET/ POST Cache/ Conditional GET DHCP & DNS

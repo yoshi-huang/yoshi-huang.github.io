@@ -1,1 +1,0 @@
-Last Lecture Networking Layer • • • Introduction • Routing vs. Forwarding Virtual circuit + datagram to simulate Forwarding • Longest Prefix Matching Routing • Inside the router IP protocol Subnets

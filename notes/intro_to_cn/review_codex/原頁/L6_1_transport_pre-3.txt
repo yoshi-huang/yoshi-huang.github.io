@@ -1,1 +1,0 @@
-Recap Registering a authoritative server on TLD requires Type NS + Type A Transport layer builds communication between processes Transport layer breaks application messages into segments UDP uses [cist port] to multiplex/ demultiplex All DNS requests by default are treated equally TCP uses [src IP, src port, dst IP, dst port] to (de)multiplex UDP checksum 3

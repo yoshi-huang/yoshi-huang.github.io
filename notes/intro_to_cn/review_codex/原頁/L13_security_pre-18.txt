@@ -1,1 +1,0 @@
-Public Key Cryptography plaintext encryption algorithm message, m ciphertext Bob's public key - Bob's private key plaintext decryption algorithm WOW - public key cryptography revolutionized 2000-year-old (previously only symmetric key) cryptography! • similar ideas emerged at roughly same time, independently in US and UK (classified) Securit',c 8-18

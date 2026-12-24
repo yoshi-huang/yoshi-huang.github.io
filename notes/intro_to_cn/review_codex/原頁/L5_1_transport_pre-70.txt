@@ -1,1 +1,0 @@
-rdt3.0 in action sender send pkt0 rcv ackO send pktl rcv ackl send pkt0 ktO ktl ktO ack (a) no loss receiver rcv pkt0 send ackO rcv pktl send ackl rcv pkt0 send ack0 sender send pkt0 rcv ack0 send pktl . timeout resend pktl rcv ackl send pkt0 ktl ack ktO receiver rcv pkt0 send ack0 rcv pktl send ackl rcv pkt0 send ack0 (b) packet loss Tra nsport Layer: 3-70

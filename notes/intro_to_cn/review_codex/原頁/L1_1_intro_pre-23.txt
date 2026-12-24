@@ -1,1 +1,0 @@
-Access networks: Home network Wireless and wired CCC devices often combined in single box WiFi wireless access point (54, 450 Mbps) to/from headend or central office Cable/ DSL modem/ Fiber router, firewall, NAT wired Ethernet (I Gbps) 23

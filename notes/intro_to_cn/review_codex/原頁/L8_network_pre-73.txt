@@ -1,1 +1,0 @@
-Scheduling policies: weighted fair queueing Weighted Fair Queuing (WFQ): • generalized Round Robin • each class, i, has weight, Wv and gets weighted amount of service in each cycle: • minimum bandwidth guarantee (per-traffic-class) classify arrivals link departures

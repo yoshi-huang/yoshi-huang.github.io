@@ -1,1 +1,0 @@
-rdt3.0: pipelined protocols operation pipelining: sender allows multiple, "in-flight", yet-to-be-acknowledged packets • range of sequence numbers must be increased • buffering at sender and/or receiver data packet — @ a stop-a-vd-wet protocol Tra nsport Layer: 3-28

@@ -1,1 +1,0 @@
-BGP path advertisement AS 1 AS 2 AS 3 AS3, X • AS2 router 2c receives path advertisement AS3,X (via eBGP) from AS3 router 3a • based on AS2 policy, AS2 router 2c accepts path AS3,X, propagates (via iBGP) to all AS2 routers • based on AS2 policy, AS2 router 2a advertises (via eBGP) path AS2, AS3, X to ASI router lc Network Layer: 5-58

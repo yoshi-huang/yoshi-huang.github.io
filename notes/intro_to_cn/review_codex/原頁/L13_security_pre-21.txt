@@ -1,1 +1,0 @@
-RSA: Creating public/private key pair Exam Safe 1. choose two large prime numbers p, q. (e.g., 1024 bits each) 2. compute n =pq, z = (p-l)(q-l) 3. choose e (with e<n) that has no common factors with z (e, z are "relatively prime"). 4. choose d such that ed-l is exactly divisible by z. (in other words: ed mod z = 1 ). 5. public key is (n,e). private key is (n,d Securit',c 8-21

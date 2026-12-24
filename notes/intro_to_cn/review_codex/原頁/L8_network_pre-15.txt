@@ -1,1 +1,0 @@
-Datagram Network vs. Virtual Circuit VC (e.g., ATM network) Dedicated resources Guaranteed services • Not used in Internet • Evolved from telephony Datagram (e.g., Internet) Elastic but no guarantee • Simple at router Offload burdens to host (TCP)

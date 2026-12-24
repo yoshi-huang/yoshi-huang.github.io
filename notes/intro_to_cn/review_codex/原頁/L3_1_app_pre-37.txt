@@ -1,1 +1,0 @@
-Web caches (proxy server) Goal: satisfy client request without involving origin server • user sets browser: Web accesses via cache • browser sends all HTTP requests to cache • object in cache: cache returns object client Proxy se e • else cache requests object from origin server, then client returns object to client 2: Application Layer origin ser r origin server 37

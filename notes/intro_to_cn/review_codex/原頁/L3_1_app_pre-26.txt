@@ -1,1 +1,0 @@
-Web and HTTP Overview H -rrp Use TCP 1. 2. 3. Default port 80 Client (Browser) initiate TCP request, server (web host) accept Client request (GET/ POST), server respond (HTTP 200 0K) TCP close HTTP is stateless • Server do not store information about the browser Why?

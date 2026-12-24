@@ -1,1 +1,0 @@
-The network core • mesh of interconnected routers • packet-switching: hosts break messages into packets • network forwards packets from one router to the next, across links on path from source to destination mobiTe network local or regiona home network enterprise network ational or global ISP Wii". provider network Introduction: 1-5

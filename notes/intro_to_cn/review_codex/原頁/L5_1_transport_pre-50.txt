@@ -1,1 +1,0 @@
-Principles of reliable data transfer Sender, receiver do not know the "state" of each other, e.g., was a message received? • unless communicated via a message sending process data application transport sender-side of reliable data transfer protocol transport network reliable service implementation Tra nsport Layer: 3-50

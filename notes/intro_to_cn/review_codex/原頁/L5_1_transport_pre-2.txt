@@ -1,1 +1,0 @@
-Roadmap Ch2 - Application Domain Name System (DNS) Ch3 — Transport Layer Transport-layer services Multiplexing and demultiplexing Connectionless transport: UDP Principles of reliable data transfer Connection-oriented transport: TCP Principles of congestion control TCP congestion control 2

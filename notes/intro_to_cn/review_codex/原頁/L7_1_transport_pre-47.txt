@@ -1,1 +1,0 @@
-Keeping the pipe just full, but no fuller 00 o bandwith •de lay product + queueing delay in full bottleneck buffer bsndvvith• delay product loss-based TCP seeks to operate here BBR TCP seeks to operate here - the pipe is kept just full, but no amount of in-flightd ta Here, arrival rate of packet data to bottleneck link is equals link transmission rate Tra nsport Layer: 3-47

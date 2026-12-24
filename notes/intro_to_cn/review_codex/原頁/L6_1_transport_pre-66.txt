@@ -1,1 +1,0 @@
-A human 3-way handshake protocol 1. On belay? 2. Belay on. 3. Climbing. Tra nsport Layer: 3-68

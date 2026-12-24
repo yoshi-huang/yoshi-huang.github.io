@@ -1,1 +1,0 @@
-2-way handshake scenarios choose x ESTAB acc_conn(x) ESTAB ata(x+l connection - x completes accept data(x+l) No roblem! Transport Layer: 3-62

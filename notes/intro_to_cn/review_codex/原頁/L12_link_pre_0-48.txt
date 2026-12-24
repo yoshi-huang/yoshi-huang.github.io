@@ -1,1 +1,0 @@
-Virtual LANs (VLANs): motivation Q: what happens as LAN sizes scale, users change point of attachment? Computer Science single broadcast domain: • scaling: all layer-2 broadcast traffic (ARP, DHCP, unknown MAC) must cross entire LAN • efficiency, security, privacy issues Link Layer: 6-48

@@ -1,1 +1,0 @@
-Streaming stored video 2. video sent 1. video recorded (e.g., 30 3. video received, played out at client 30 frames sec time network delay (fixed in this example) streaming: at this time, client playing out early part of video, while server still sending • later part of video Application Layer: 248

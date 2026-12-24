@@ -1,1 +1,0 @@
-TCP flow control Q: What happens if network layer delivers data faster than application layer removes data from socket buffers? Application removing data from TCP socket buffers Network layer delivering IP datagram payload into TCP socket buffers application roces TCP socket receiver buffers TCP code code from sender I receiver protocol stack Tra nsport Layer: 3-54

@@ -1,1 +1,0 @@
-Agreeing to establish a connection 2-way handshake: Let's talk 0K ESTAB choose x req_conn( _ conn(x) acc ESTAB Q; will 2-way handshake always work in network? • variable delays ESTAB ESTAB • retransmitted messages (e.g. req_conn(x)) due to message loss message reordering can't "see" other side Tra nsport Layer: 3-16

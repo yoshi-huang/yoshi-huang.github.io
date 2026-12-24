@@ -1,1 +1,0 @@
-Scheduling policies: round robin Round Robin (RR) scheduling: • arriving traffic classified, queued by class • any header fields can be used for classification • server cyclically, repeatedly scans class queues, sending one complete packet from each class (if available) in turn classify arrivals link departures

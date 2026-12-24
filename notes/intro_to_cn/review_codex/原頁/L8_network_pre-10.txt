@@ -1,1 +1,0 @@
-Network Service Model What do we need to consider for routing/ forwarding? What can a network guarantee? Per datagram Delivery • Per packet latency A flow of datagrams . In-order Data rate/ bandwidth • Today's IP layer is best. effeart But what if we want some guarantees?

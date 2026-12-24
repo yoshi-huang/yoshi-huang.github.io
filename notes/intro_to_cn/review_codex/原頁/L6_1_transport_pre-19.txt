@@ -1,1 +1,0 @@
-rdt3.0: channels with errors and loss New channel assumption: underlying channel can also lose packets (data, ACKs) • checksum, sequence #s, ACKs, retransmissions will be of help . but not quite enough How do humans handle lost sender-to- Q: receiver words in conversation? Tra nsport Layer: 3-19

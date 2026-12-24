@@ -1,1 +1,0 @@
-Agenda Networking Layer (IP L,e) • • • Introduction Forwardins Routing vs. Virtual circuit + datagram to simulate Forwarding • Longest Prefix Matching Routing • Inside the router IP protocol Subnets/ CIDR DHCP NAT

@@ -1,1 +1,0 @@
-Access networks: Multiplexing • Utilize existing structures • Multiple services share a line cable splitter modem D v o o O O Channels A A A T A frequency division multiplexing (FDM): different channels transmitted in different frequency bands cable headend R O 20

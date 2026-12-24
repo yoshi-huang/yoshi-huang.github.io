@@ -1,1 +1,0 @@
-Authentication: a modified third try Bob wants Alice to "prove" her identity to him Goal: Protocol ap3.O: Alice says "l am Alice" and sends her encrypted secret password to "prove" it. Alice's encrypted IP addr password I am Alice" Alice's 0K IP addr failure scenario?? Securit',c 8-42

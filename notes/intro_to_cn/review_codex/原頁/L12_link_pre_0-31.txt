@@ -1,1 +1,0 @@
-Ethernet: physical topology • bus: popular through mid 90s • all nodes in same collision domain (can collide with each other) • switched: prevails today • active link-layer 2 switch in center • each "spoke" runs a (separate) Ethernet protocol (nodes do not collide with each other) bus: coaxial cable switched Link Layer: 6-31

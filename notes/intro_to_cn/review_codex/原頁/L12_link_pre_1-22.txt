@@ -1,1 +1,0 @@
-Expose Terminal "l hear somebody is loud while talking to you... so I pause, but you don't hear that guy" Expose Terminal ' to Tx. Tx2 is an Rx Tx • Not transmit while channel is free

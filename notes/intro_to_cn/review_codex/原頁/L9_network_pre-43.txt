@@ -1,1 +1,0 @@
-Distance vector algorithm Based on Bellman-Ford (BF) equation (dynamic programming): Bellman-Ford equatio Let Dx(y): cost of least-cost path from x to y. Then: Dx(y) = minv {cxv+ Dv(y) } min taken over all neighbors v of v's estimated least-cost-path cost to y direct cost of link from x to v

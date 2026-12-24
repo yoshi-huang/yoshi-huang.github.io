@@ -1,1 +1,0 @@
-Motivation How can we know KA+ is really Alice's public key? • If we can verify that, she can sign (m, K R (H or we can share session key via K* (KS) Can we do this between only Alice and Bob? security. 8-38

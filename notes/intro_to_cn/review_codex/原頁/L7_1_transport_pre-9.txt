@@ -1,1 +1,0 @@
-TCP: retransmission scenarios Host A ilar seq seq Host B =92, 8 bytes of data ACK-IOO =92, 8 bytes of data ACK=IOO SendBase SendBase Senddase SendBase Host A Seq=92, seq= 100, Host B 8 bytes of data 20 bytes of d ACK=IOO =100 =120 =120 ACK=120 =92, 8 bytes o 0 send cumulative ACK for 120 A lost ACK scenario premature timeout Transport Layer: 3-9

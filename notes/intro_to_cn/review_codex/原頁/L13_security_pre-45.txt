@@ -1,1 +1,0 @@
-Authentication: ap5.O ap4.0 requires shared symmetric key - can we authenticate using public key techniques? ap5.0: use nonce, public key cryptography am Alice" Send me your public key Bob computes KA (KA(R)) = R and knows only Alice could have the private key, that encrypted R such that KA (KA = R Securit',c 8-45

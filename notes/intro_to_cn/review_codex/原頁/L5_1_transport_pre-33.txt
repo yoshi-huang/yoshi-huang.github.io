@@ -1,1 +1,0 @@
-Summary • Multiplexing, demultiplexing: based on segment, datagram header field values • UDP: demultiplexing using destination port number (only) • TCP: demultiplexing using 4-tuple: source and destination IP addresses, and port numbers • Multiplexing/demultiplexing happen at all layers Tra nsport Layer: 3-33

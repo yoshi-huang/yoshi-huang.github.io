@@ -1,1 +1,0 @@
-• Recap POST to upload, GET to download/ upload Caching to reduce traffic on bottleneck link and reduce packet delay Conditional GET: GET only if the file is modified after date Email: SMTP for UE-> server and server -> server. IMAP/ POP/ HTTP for server -> UE DNS: domain name to IP. Hierarchy: Root -> TLD -> authoritative 3

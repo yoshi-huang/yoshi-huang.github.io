@@ -1,1 +1,0 @@
-Network Layer • • Routing vs Forwarding Virtual circuit Longest Prefix Matching Subnets/ CIDR NAT

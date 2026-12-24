@@ -1,1 +1,0 @@
-Hierarchical addressing: more specific routes • Organization 1 moves from Fly-By-Night-lSP to ISPs-R-Us • ISPs-R-Us now advertises a more specific route to Organization 1 Organization 0 Organization 2 Organization 7 Organization 1 "Send me anything with addresses beginning Fly-By-Night-lSP Internet Send me anything with addresses beginning 199.31.0.0/16"

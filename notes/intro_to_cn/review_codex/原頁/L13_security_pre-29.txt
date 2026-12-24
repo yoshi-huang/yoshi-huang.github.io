@@ -1,1 +1,0 @@
-Motivation How can we make sure message m is sent by Alice and not modified? Alice can send ICA¯ (m) Everyone can compute m = (K R Eve does not have K R, so she cannot replace it with K R (m') But m is long... high overhead Hash function ! Securit',c 8-29

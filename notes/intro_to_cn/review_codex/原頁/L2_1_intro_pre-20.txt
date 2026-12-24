@@ -1,1 +1,0 @@
-Internet structure: Mesh Question: given millions of access ISPs, how to connect them together? connecting each access ISP to each other directly doesn't scale: O(N2) connections. Introduction: 1-20

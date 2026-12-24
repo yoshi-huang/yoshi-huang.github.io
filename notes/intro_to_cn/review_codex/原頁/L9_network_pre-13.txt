@@ -1,1 +1,0 @@
-DHCP: more than IP addresses DHCP can return more than just allocated IP address on subnet: • address of f st-ho router for client • name and IP address of DNS sever • network mask (indicating network versus host portion of address) IP 30±0 Zhtenne-t

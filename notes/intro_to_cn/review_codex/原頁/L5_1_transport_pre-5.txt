@@ -1,1 +1,0 @@
-Example • Iterative Querying Host at cis.poly.edu wants IP address for gaia.cs.umass.edu root DNS server 2 3 TLD DNS server 4 5 local DNS serve dns . poly . edu 7 8 6 authorita Ive DNS server dns . cs . umass . edu requesting host cis . poly . edu gaia . cs . umass . edu

@@ -1,1 +1,0 @@
-Self-learning multi-switch example Suppose C sends frame to l, I responds to C Q; show switch tables and packet forwarding inS S S S CL C CL CX Link Layer: 6-45

@@ -1,1 +1,0 @@
-DNS: Domain Name System • Imagine a world without DNS • You would have to remember the IP addresses of • Every website you want to visit • Your bookmarks will be a list of IP addresses • You will speak like "l went to 167.33.24.10, and there was an awesome linkto 153.11.35.81... " 2: Application Layer 50

@@ -1,1 +1,0 @@
-CSMA/CD: • CSMA/CD reduces the amount of time wasted in collisions • transmission aborted on collision detection spatial layout of nodes Link Layer: 6-32

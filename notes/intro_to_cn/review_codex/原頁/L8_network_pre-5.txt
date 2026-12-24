@@ -1,1 +1,0 @@
-Network layer is the "waist" of Internet App Transport Network Link PHY

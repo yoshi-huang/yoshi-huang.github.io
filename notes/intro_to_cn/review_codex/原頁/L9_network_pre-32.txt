@@ -1,1 +1,0 @@
-Link State Routing (Dijkstra) Assume Global knowledge, Non-negative link Start from a small best set Iteratively add the closest stop to the known set A new driver learning neighborhood map Rantoul o Month 1 Costco O ECE Green St o 1-74 o Month 2 Costco O 1-74 Green St O Arc o

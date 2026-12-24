@@ -1,1 +1,0 @@
-TCP- Problems Tx CW=5, SST=8 cwnd=[bl] send = [b2] cwnd=[b3] send = [b4] cwnd=[b5] send = [b6] Rx 20:24 23:24 x x

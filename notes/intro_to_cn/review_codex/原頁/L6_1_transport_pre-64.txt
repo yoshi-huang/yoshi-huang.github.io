@@ -1,1 +1,0 @@
-2-way handshake scenarios choose x retransmit req_conn(x) ESTAB retransm• data(x+l) client terminates req_conn x ESTAB acc_conn(x) pletes ¯ accept data(x+l) server forgets x req_conn(x) ESTAB data(x+ 1) accept data(x+ 1) Problem: dup data accepted !

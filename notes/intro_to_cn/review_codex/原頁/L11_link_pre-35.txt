@@ -1,1 +1,0 @@
-"Taking turns" MAC protocols polling: • centralized controller "invites" other nodes to transmit in turn • typically used with "dumb" devices • concerns: • polling overhead • latency data data centralized controller client devices • single point of failure (master) • Bluetooth uses polling Link Layer: 6-35

@@ -1,1 +1,0 @@
-Threat Model eavsdrop messages sent from Alice to Bob Eve wants to Who • Goal of each person? What can everyone do? Alice •g channel data, control data secure sender messa es Bob data secure receiver Eve

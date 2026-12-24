@@ -1,1 +1,0 @@
-OSI s • Roadmap Network Deslgn principles How good/ bad is the Internet? Protocol Structure Edge: hosts, access network Core: packet vs. circuit switching Performance Protocol Layering HTTP TCP IP WiFi 2.4GHZ Layers 2

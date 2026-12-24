@@ -1,1 +1,0 @@
-Big picture transport • • Host to Host Protocol deployed in every router Sender Encapsulate segments into datagrams/ packets Why MSS? Receiver Delivers segments to transport layer Routers examines network headers of all IP datagram passing mobile network enterprise network national or global ISP data Q nter

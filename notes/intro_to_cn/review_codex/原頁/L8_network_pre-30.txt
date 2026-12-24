@@ -1,1 +1,0 @@
-Scheduling policies: priority Priority scheduling: • arriving traffic classified, queued by class • any header fields can be used for classification • send packet from highest priority queue that has buffered packets • FCFS within priority class high priority queue arrivals classify low priority queue 4 arrivals packet 13 2 Zi semce departures link departures

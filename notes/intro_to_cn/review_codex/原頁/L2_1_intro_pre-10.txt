@@ -1,1 +1,0 @@
-Packet-switching: queueing R = 100 Mb/s RZ 1.5 Mb/s queue of packets waiting for transmission over output link c Queueing occurs when work arrives faster than it can be serviced: Introduction: I-IO

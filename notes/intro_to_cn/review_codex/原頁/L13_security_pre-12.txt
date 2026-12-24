@@ -1,1 +1,0 @@
-Symmetric Key Cryptography Alice and Bob shares the symmetric key ICs • Roommates share the same key Encryption design principles 1. = Tn orDKs (EKs(m)) 2. KS (m) does not leak information of m 3. KS (m) should be fast

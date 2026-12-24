@@ -1,1 +1,0 @@
-UDP checksum Goal: detect errors (i.e., flipped bits) in transmitted segment 2nd number 1st number Transmitted: Received: 5 4 6 6 receiver-computed checksum sum 11 11 sender-computed checksum (as received) Tra nsport Layer: 3-41

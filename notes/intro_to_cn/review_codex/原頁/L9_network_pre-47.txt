@@ -1,1 +1,0 @@
-Toy example Dx(z) = min{c(x,y) + Dy(z), c(x,z) + Dz(z)} = min{2+1 , node x table x node y table x z node z table z cost to o 2 7 cost to 3 cost to z cost to 2 x time z 7

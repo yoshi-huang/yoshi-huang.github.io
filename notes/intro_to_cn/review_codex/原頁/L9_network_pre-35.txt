@@ -1,1 +1,0 @@
-Dijkstra's algorithm: an example Step D(v),p(v) D(w),p(w) D(x),p(x) D(y),p(y) D(z),p(z) Initialization (step O): For all a: if a adjacent to u then D(a) = cua

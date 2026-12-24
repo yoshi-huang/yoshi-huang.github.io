@@ -1,1 +1,0 @@
-CSMA: collisions • collisions can still occur with carrier sensing: • propagation delay means two nodes may not hear each other's just- started transmission • collision: entire packet transmission time wasted • distance & propagation delay play role in in determining collision probability spatial layout of nodes rQn6m Slot Link Layer: 6-6

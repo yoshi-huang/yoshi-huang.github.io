@@ -1,1 +1,0 @@
-Dijkstra's algorithm: an example Ste 2,u D w , w D(x),p(x) D ,p y) D(z),p(z) 8 Loop find a not in N' such that D(a) is a minimum IO add a to N' 11 update D(b) for all b adjacent to a and not in N' : D(v) D(y) = min ( D(b), D(a) + c a > ) = min ( Liv), D(x) + c w) = min(2, 1+2) = 2 = min ( D(w), D(x) + % w) = min (5, 1+3) = 4 = min ( D(y), D(x) + q y) = =

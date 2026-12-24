@@ -1,1 +1,0 @@
-Approaches towards congestion control Network-assisted congestion control: • routers provide direct feedback to sending/receiving hosts with flows passing through congested router • may indicate congestion level or explicitly set sending rate • TCP ECN, ATM, DECbit protocols explicit congestion info ACKs ata ACKs Tra nsport Layer: 3-32

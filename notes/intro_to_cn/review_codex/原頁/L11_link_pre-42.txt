@@ -1,1 +1,0 @@
-MAC addresses each interface on LAN • has unique 48-bit MAC address • has a locally unique 32-bit IP address (as we've seen) —IA-2F-BB-76-09-AD LAN (wired or wireless) 137.196.7/24 71-65-F7-2B-08-53 137.196.723 58-23-D7-FA-20-BO OC-C4- I I -6F-E3-98 Link Layer: 6-42

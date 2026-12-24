@@ -1,1 +1,0 @@
-Bad guys: Fake identity IP spoofing: injection of packet with false source address src:B dest: c payload Introduction: 1-57
